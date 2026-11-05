@@ -1,0 +1,27 @@
+CHANGELOG.md
+  s_b212833c618ea2::t_fa97d60597c12b 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "313b70d8a6f65f7758befc96f04ee80f16e56578",
+  "prompts": {},
+  "sessions": {
+    "s_b212833c618ea2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a737877e-e7f5-4bd6-8349-f02fb874b467",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Alex Shchyhol <oleksandr.shchyhol@railsware.com>"
+    },
+    "s_c3821992a50602": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5e4d7b7a-b51c-4888-8933-f0ba6e706670",
+        "model": "unknown"
+      },
+      "human_author": "Alex Shchyhol <oleksandr.shchyhol@railsware.com>"
+    }
+  }
+}
