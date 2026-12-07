@@ -51,12 +51,7 @@ class MailtrapSdkTransport extends AbstractTransport
 
             // overrides from the envelope
             $email->from($envelope->getSender());
-            $envelopeRecipients = $this->getEnvelopeRecipients($email, $envelope);
-            if (!empty($envelopeRecipients)) {
-                foreach ($envelopeRecipients as $envelopeRecipient) {
-                    $email->addTo($envelopeRecipient);
-                }
-            }
+            $this->applyEnvelopeRecipients($email, $envelope);
 
             $response = $this->emailsSendApiLayer->send($email);
 
@@ -79,12 +74,34 @@ class MailtrapSdkTransport extends AbstractTransport
         return $this->config->getHost() . (null === $sandboxId ? '' : '?sandboxId=' . $sandboxId);
     }
 
-    private function getEnvelopeRecipients(Email $email, Envelope $envelope): array
+    private function applyEnvelopeRecipients(Email $email, Envelope $envelope): void
     {
-        return array_filter(
-            $envelope->getRecipients(),
-            static fn (Address $address) => false === in_array($address, array_merge($email->getTo(), $email->getCc(), $email->getBcc()), true)
-        );
+        $envelopeRecipients = $envelope->getRecipients();
+        $allowed = [];
+        foreach ($envelopeRecipients as $recipient) {
+            $allowed[strtolower($recipient->getAddress())] = true;
+        }
+
+        $inEnvelope = static fn (Address $address): bool => isset($allowed[strtolower($address->getAddress())]);
+
+        $to = array_values(array_filter($email->getTo(), $inEnvelope));
+        $cc = array_values(array_filter($email->getCc(), $inEnvelope));
+        $bcc = array_values(array_filter($email->getBcc(), $inEnvelope));
+
+        $assigned = [];
+        foreach (array_merge($to, $cc, $bcc) as $address) {
+            $assigned[strtolower($address->getAddress())] = true;
+        }
+
+        foreach ($envelopeRecipients as $recipient) {
+            if (!isset($assigned[strtolower($recipient->getAddress())])) {
+                $to[] = $recipient;
+            }
+        }
+
+        $email->to(...$to);
+        $email->cc(...$cc);
+        $email->bcc(...$bcc);
     }
 
     /**
