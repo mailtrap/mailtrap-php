@@ -1,3 +1,22 @@
+## [3.19.0] - 2026-12-07
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### Changes
+* Symfony bridge: send TagHeader and MetadataHeader as category and custom variables by @Rabsztok in https://github.com/mailtrap/mailtrap-php/pull/93
+* Add Subscription Topics and topic fields on campaigns, contacts, imports, suppressions, email logs and webhooks by @Rabsztok in https://github.com/mailtrap/mailtrap-php/pull/92
+* Fix the PHPUnit 13 test failure and the Symfony version pins in CI by @gaalferov in https://github.com/mailtrap/mailtrap-php/pull/97
+### Dependencies
+* Bump the actions group across 1 directory with 2 updates by @dependabot[bot] in https://github.com/mailtrap/mailtrap-php/pull/94
+* Update vimeo/psalm requirement from ^5.0|^6.0 to ^5.0|^6.0|^7.0 by @dependabot[bot] in https://github.com/mailtrap/mailtrap-php/pull/95
+* Update phpunit/phpunit requirement from ^9 to ^9 || ^13 by @dependabot[bot] in https://github.com/mailtrap/mailtrap-php/pull/96
+
+## New Contributors
+* @dependabot[bot] made their first contribution in https://github.com/mailtrap/mailtrap-php/pull/94
+
+**Full Changelog**: https://github.com/mailtrap/mailtrap-php/compare/3.18.1...3.19.0
+
 ## [3.18.1] - 2026-11-12
 
 ## What's Changed
