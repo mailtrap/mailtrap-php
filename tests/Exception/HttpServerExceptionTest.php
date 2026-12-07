@@ -6,6 +6,7 @@ namespace Mailtrap\Tests\Exception;
 
 use Mailtrap\Exception\HttpServerException;
 use Nyholm\Psr7\Response;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -21,6 +22,7 @@ class HttpServerExceptionTest extends TestCase
      *
      * @dataProvider serverErrorProvider
      */
+    #[DataProvider('serverErrorProvider')]
     public function testCreateFromResponse(Response $response, string $expectedMessage): void
     {
         $exception = HttpServerException::createFromResponse($response);
@@ -29,7 +31,7 @@ class HttpServerExceptionTest extends TestCase
         $this->assertSame($response->getStatusCode(), $exception->getCode());
     }
 
-    public function serverErrorProvider(): iterable
+    public static function serverErrorProvider(): iterable
     {
         $genericMessage = 'Internal Server Error. HTTP response code ("%d") received from the API server. '
             . 'Retry later or contact support.';

@@ -85,10 +85,14 @@ jobs:
           coverage: none
 
       - name: Install dependencies
+        env:
+          # Flex restricts all symfony/* packages to this range. A bare major such as "7" is an
+          # exact constraint and does not resolve. Flex is installed globally, so the restriction
+          # applies from the first resolution and a failed one fails this step.
+          SYMFONY_REQUIRE: "${{ matrix.symfony }}.*"
         run: |
-          composer config --no-plugins allow-plugins.symfony/flex true
-          composer require --no-update --no-interaction --no-progress symfony/flex
-          composer config extra.symfony.require ${{ matrix.symfony}}
+          composer global config --no-plugins allow-plugins.symfony/flex true
+          composer global require --no-interaction --no-progress --no-plugins --no-scripts "symfony/flex:^2"
           composer update --prefer-dist --no-interaction --prefer-stable --no-progress
 
       - name: Execute tests
