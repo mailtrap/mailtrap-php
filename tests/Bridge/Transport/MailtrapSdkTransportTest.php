@@ -19,6 +19,7 @@ use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Exception\RuntimeException;
 use Symfony\Component\Mailer\Header\MetadataHeader;
 use Symfony\Component\Mailer\Header\TagHeader;
+use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 
 /**
@@ -114,6 +115,76 @@ class MailtrapSdkTransportTest extends MailtrapTestCase
             $this->assertTrue($message->getHeaders()->has('X-Tag'));
             $this->assertFalse($message->getHeaders()->has('category'));
         }
+    }
+
+    public function testSendRespectsRedirectedEnvelopeRecipients(): void
+    {
+        $email = self::createEmail(new Email())
+            ->cc('cc@example.com')
+            ->bcc('bcc@example.com');
+
+        $envelope = new Envelope(
+            new Address('envelope-sender@example.com'),
+            [new Address('qa@example.com')]
+        );
+
+        $emails = $this->getEmailsMock();
+        $emails
+            ->expects($this->once())
+            ->method('httpPost')
+            ->with(AbstractApi::SENDMAIL_TRANSACTIONAL_HOST . '/api/send', [], [
+                'from' => ['email' => 'envelope-sender@example.com'],
+                'to' => [['email' => 'qa@example.com']],
+                'subject' => 'Welcome',
+                'text' => 'Some text',
+            ])
+            ->willReturn(new Response(200, ['Content-Type' => 'application/json'], json_encode([
+                'success' => true,
+                'message_ids' => ['0c7fd939-02cf-11ed-88c2-0a58a9feac02'],
+            ])));
+
+        $sentMessage = $this->getTransport($emails)->send($email, $envelope);
+
+        $this->assertSame('0c7fd939-02cf-11ed-88c2-0a58a9feac02', $sentMessage->getMessageId());
+        // original message recipients remain intact
+        $this->assertSame(['bar@example.com'], array_map(static fn (Address $a) => $a->getAddress(), $email->getTo()));
+        $this->assertSame(['cc@example.com'], array_map(static fn (Address $a) => $a->getAddress(), $email->getCc()));
+        $this->assertSame(['bcc@example.com'], array_map(static fn (Address $a) => $a->getAddress(), $email->getBcc()));
+    }
+
+    public function testSendKeepsMatchingCcAndBccFromEnvelope(): void
+    {
+        $email = self::createEmail(new Email())
+            ->cc('cc-keep@example.com', 'cc-drop@example.com')
+            ->bcc('bcc-keep@example.com', 'bcc-drop@example.com');
+
+        $envelope = new Envelope(
+            new Address('foo@example.com'),
+            [
+                new Address('cc-keep@example.com'),
+                new Address('bcc-keep@example.com'),
+                new Address('extra@example.com'),
+            ]
+        );
+
+        $emails = $this->getEmailsMock();
+        $emails
+            ->expects($this->once())
+            ->method('httpPost')
+            ->with(AbstractApi::SENDMAIL_TRANSACTIONAL_HOST . '/api/send', [], [
+                'from' => ['email' => 'foo@example.com'],
+                'to' => [['email' => 'extra@example.com']],
+                'subject' => 'Welcome',
+                'text' => 'Some text',
+                'cc' => [['email' => 'cc-keep@example.com']],
+                'bcc' => [['email' => 'bcc-keep@example.com']],
+            ])
+            ->willReturn(new Response(200, ['Content-Type' => 'application/json'], json_encode([
+                'success' => true,
+                'message_ids' => ['0c7fd939-02cf-11ed-88c2-0a58a9feac02'],
+            ])));
+
+        $this->getTransport($emails)->send($email, $envelope);
     }
 
     /**
