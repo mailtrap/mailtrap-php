@@ -1,0 +1,26 @@
+README.md
+  h_68ae9308e52348 268
+examples/README.md
+  h_68ae9308e52348 61
+examples/contact-segments/all.php
+  h_68ae9308e52348 1-123
+src/Api/General/Contact.php
+  h_68ae9308e52348 11,15,113-197
+src/DTO/Request/Contact/CreateContactSegment.php
+  h_68ae9308e52348 1-60
+src/DTO/Request/Contact/UpdateContactSegment.php
+  h_68ae9308e52348 1-66
+tests/Api/General/ContactTest.php
+  h_68ae9308e52348 7,10,14,19,21,24-25,36,205-528,1838-1917
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a6d2bb4959b62542e29e03a223868b2e3a56f948",
+  "prompts": {},
+  "humans": {
+    "h_68ae9308e52348": {
+      "author": "Alex Shchyhol <oleksandr.shchyhol@railsware.com>"
+    }
+  }
+}
