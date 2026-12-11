@@ -109,6 +109,58 @@ class Contact extends AbstractApi implements GeneralInterface
     }
 
     /**
+     * Get a page of Contacts, filtered by the given values. Filters left null are not sent.
+     * The response is wrapped in `{ data: [...], pagination }`. Pagination is cursor based:
+     * pass `pagination.next_token` as `$token` to get the next page, and stop when it is null.
+     *
+     * @param int|null    $listId    Only contacts that belong to this contact list
+     * @param int|null    $segmentId Only contacts that match this contact segment, unsubscribed ones included
+     * @param string|null $status    Only contacts with this status: `subscribed` or `unsubscribed`
+     * @param string|null $email     Only contacts whose email contains this value (case-insensitive)
+     * @param int|null    $perPage   Number of contacts per page (max 50, default 25)
+     * @param string|null $token     Cursor from `pagination.next_token` of the previous page
+     * @return ResponseInterface
+     */
+    public function getAllContacts(
+        ?int $listId = null,
+        ?int $segmentId = null,
+        ?string $status = null,
+        ?string $email = null,
+        ?int $perPage = null,
+        ?string $token = null
+    ): ResponseInterface {
+        $parameters = [];
+
+        if ($listId !== null) {
+            $parameters['list_id'] = $listId;
+        }
+
+        if ($segmentId !== null) {
+            $parameters['segment_id'] = $segmentId;
+        }
+
+        if ($status !== null) {
+            $parameters['status'] = $status;
+        }
+
+        if ($email !== null) {
+            $parameters['email'] = $email;
+        }
+
+        if ($perPage !== null) {
+            $parameters['per_page'] = $perPage;
+        }
+
+        if ($token !== null) {
+            $parameters['token'] = $token;
+        }
+
+        return $this->handleResponse(
+            $this->httpGet($this->getBasePath(), $parameters)
+        );
+    }
+
+    /**
      * Get a Contact by ID (UUID)
      *
      * @param string $contactId

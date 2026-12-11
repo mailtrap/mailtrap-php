@@ -26,6 +26,7 @@ class ContactTest extends MailtrapTestCase
 {
     private const FAKE_SUBSCRIPTION_TOPIC_ID = 17;
     private const FAKE_DOMAIN_ID = 3938;
+    private const FAKE_CONTACTS_NEXT_TOKEN = 'WzE3NDI5MDY5OTkxMjMsIjAxOGRkNWUzLWY2ZDItN2MwMC04ZjliLTAwMDAwMDAwMDAwMiJd';
 
     /**
      * @var Contact|null
@@ -191,6 +192,103 @@ class ContactTest extends MailtrapTestCase
         $response = $this->contact->deleteContactList($contactListId);
 
         $this->assertEquals(204, $response->getStatusCode());
+    }
+
+    public function testGetAllContacts(): void
+    {
+        $this->contact->expects($this->once())
+            ->method('httpGet')
+            ->with(AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts', [])
+            ->willReturn(
+                new Response(200, ['Content-Type' => 'application/json'], json_encode($this->getExpectedContactsPage()))
+            );
+
+        $response = $this->contact->getAllContacts();
+        $responseData = ResponseHelper::toArray($response);
+
+        $this->assertInstanceOf(Response::class, $response);
+        $this->assertCount(2, $responseData['data']);
+        $this->assertSame('john.smith@example.com', $responseData['data'][0]['email']);
+        $this->assertSame('subscribed', $responseData['data'][0]['status']);
+        $this->assertSame([1, 2], $responseData['data'][0]['list_ids']);
+        $this->assertSame(1742820600230, $responseData['data'][0]['created_at']);
+        $this->assertSame('unsubscribed', $responseData['data'][1]['status']);
+        // the cursor is an opaque string, not a page number
+        $this->assertNull($responseData['pagination']['token']);
+        $this->assertNull($responseData['pagination']['prev_token']);
+        $this->assertSame(self::FAKE_CONTACTS_NEXT_TOKEN, $responseData['pagination']['next_token']);
+    }
+
+    public function testGetAllContactsWithAllFilters(): void
+    {
+        $this->contact->expects($this->once())
+            ->method('httpGet')
+            ->with(
+                AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts',
+                [
+                    'list_id' => 3229,
+                    'segment_id' => 12,
+                    'status' => 'subscribed',
+                    'email' => 'john@',
+                    'per_page' => 50,
+                    'token' => self::FAKE_CONTACTS_NEXT_TOKEN,
+                ]
+            )
+            ->willReturn(
+                new Response(200, ['Content-Type' => 'application/json'], json_encode($this->getExpectedContactsPage(null)))
+            );
+
+        $response = $this->contact->getAllContacts(
+            listId: 3229,
+            segmentId: 12,
+            status: 'subscribed',
+            email: 'john@',
+            perPage: 50,
+            token: self::FAKE_CONTACTS_NEXT_TOKEN
+        );
+        $responseData = ResponseHelper::toArray($response);
+
+        $this->assertNull($responseData['pagination']['next_token']);
+    }
+
+    public function testGetAllContactsSendsOnlyGivenFilters(): void
+    {
+        $this->contact->expects($this->once())
+            ->method('httpGet')
+            ->with(
+                AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts',
+                ['segment_id' => 12, 'status' => 'unsubscribed']
+            )
+            ->willReturn(
+                new Response(200, ['Content-Type' => 'application/json'], json_encode($this->getExpectedContactsPage()))
+            );
+
+        $response = $this->contact->getAllContacts(segmentId: 12, status: 'unsubscribed');
+
+        $this->assertEquals(200, $response->getStatusCode());
+    }
+
+    public function testGetAllContactsWithUnknownSegment(): void
+    {
+        $this->contact->expects($this->once())
+            ->method('httpGet')
+            ->with(
+                AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts',
+                ['segment_id' => 999]
+            )
+            ->willReturn(
+                new Response(
+                    422,
+                    ['Content-Type' => 'application/json'],
+                    json_encode(['errors' => ['segment_id' => ['not found']]])
+                )
+            );
+
+        $this->expectException(HttpClientException::class);
+        $this->expectExceptionCode(422);
+        $this->expectExceptionMessage('Errors: segment_id -> not found.');
+
+        $this->contact->getAllContacts(segmentId: 999);
     }
 
     public function testGetContactById(): void
@@ -1402,6 +1500,43 @@ class ContactTest extends MailtrapTestCase
         return [
             ['id' => 1, 'name' => 'List 1'],
             ['id' => 2, 'name' => 'List 2'],
+        ];
+    }
+
+    private function getExpectedContactsPage(?string $nextToken = self::FAKE_CONTACTS_NEXT_TOKEN): array
+    {
+        $basePath = 'https://mailtrap.io/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts';
+
+        return [
+            'data' => [
+                [
+                    'id' => '018dd5e3-f6d2-7c00-8f9b-e5c3f2d8a132',
+                    'email' => 'john.smith@example.com',
+                    'created_at' => 1742820600230,
+                    'updated_at' => 1742820600230,
+                    'list_ids' => [1, 2],
+                    'status' => 'subscribed',
+                    'fields' => ['first_name' => 'John', 'last_name' => 'Smith'],
+                ],
+                [
+                    'id' => '018dd5e3-f6d2-7c00-8f9b-000000000002',
+                    'email' => 'jane.doe@example.com',
+                    'created_at' => 1742906999123,
+                    'updated_at' => 1742906999123,
+                    'list_ids' => [3],
+                    'status' => 'unsubscribed',
+                    'fields' => [],
+                ],
+            ],
+            'pagination' => [
+                'token' => null,
+                'prev_token' => null,
+                'next_token' => $nextToken,
+                'first_url' => $basePath . '?per_page=25',
+                'prev_url' => null,
+                'current_url' => $basePath . '?per_page=25',
+                'next_url' => $nextToken === null ? null : $basePath . '?per_page=25&token=' . $nextToken,
+            ],
         ];
     }
 
