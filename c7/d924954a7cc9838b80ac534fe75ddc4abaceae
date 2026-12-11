@@ -1,0 +1,22 @@
+README.md
+  h_68ae9308e52348 266
+examples/README.md
+  h_68ae9308e52348 59
+examples/contacts/all.php
+  h_68ae9308e52348 48-78
+src/Api/General/Contact.php
+  h_68ae9308e52348 111-162
+tests/Api/General/ContactTest.php
+  h_68ae9308e52348 29,197-293,1506-1542
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c7d924954a7cc9838b80ac534fe75ddc4abaceae",
+  "prompts": {},
+  "humans": {
+    "h_68ae9308e52348": {
+      "author": "Alex Shchyhol <oleksandr.shchyhol@railsware.com>"
+    }
+  }
+}
