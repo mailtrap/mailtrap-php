@@ -8,9 +8,11 @@ use Mailtrap\Api\AbstractApi;
 use Mailtrap\ConfigInterface;
 use Mailtrap\DTO\Request\Contact\CreateContact;
 use Mailtrap\DTO\Request\Contact\CreateContactEvent;
+use Mailtrap\DTO\Request\Contact\CreateContactSegment;
 use Mailtrap\DTO\Request\Contact\ContactExportFilter;
 use Mailtrap\DTO\Request\Contact\ImportContact;
 use Mailtrap\DTO\Request\Contact\UpdateContact;
+use Mailtrap\DTO\Request\Contact\UpdateContactSegment;
 use Mailtrap\Exception\InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface;
 
@@ -105,6 +107,143 @@ class Contact extends AbstractApi implements GeneralInterface
     {
         return $this->handleResponse(
             $this->httpDelete($this->getBasePath() . '/lists/' . $listId)
+        );
+    }
+
+    /**
+     * Get a page of Contact Segments, oldest first. Each segment comes with its conditions but
+     * without contact counts: get a single segment for those.
+     * The response is wrapped in `{ data: [...], pagination }`: pass `pagination.next_token`
+     * with the same `$perPage` to get the next page.
+     *
+     * @param int|null $perPage Number of segments per page (max 100, default 50)
+     * @param int|null $token   Page number to retrieve (page-token pagination, default 1)
+     * @return ResponseInterface
+     */
+    public function getAllContactSegments(?int $perPage = null, ?int $token = null): ResponseInterface
+    {
+        $parameters = [];
+
+        if ($perPage !== null) {
+            $parameters['per_page'] = $perPage;
+        }
+
+        if ($token !== null) {
+            $parameters['token'] = $token;
+        }
+
+        return $this->handleResponse(
+            $this->httpGet($this->getBasePath() . '/segments', $parameters)
+        );
+    }
+
+    /**
+     * Get a Contact Segment by ID, wrapped in `data`. The segment carries its contact counts in
+     * `stats`: `contacts_count` (unsubscribed contacts included) and `subscribed_contacts_count`.
+     *
+     * @param int $segmentId
+     * @return ResponseInterface
+     */
+    public function getContactSegment(int $segmentId): ResponseInterface
+    {
+        return $this->handleResponse(
+            $this->httpGet($this->getBasePath() . '/segments/' . $segmentId)
+        );
+    }
+
+    /**
+     * Create a new Contact Segment. The segment is wrapped in `data`.
+     * Invalid conditions get a `422` that says what is wrong, and nothing is saved.
+     *
+     * @param CreateContactSegment $segment
+     * @return ResponseInterface
+     */
+    public function createContactSegment(CreateContactSegment $segment): ResponseInterface
+    {
+        return $this->handleResponse(
+            $this->httpPost(path: $this->getBasePath() . '/segments', body: $segment->toArray())
+        );
+    }
+
+    /**
+     * Update an existing Contact Segment by ID (PATCH, partial). The segment is wrapped in `data`.
+     * Invalid conditions get a `422` that says what is wrong, and nothing is saved.
+     *
+     * @param int                  $segmentId
+     * @param UpdateContactSegment $segment
+     * @return ResponseInterface
+     */
+    public function updateContactSegment(int $segmentId, UpdateContactSegment $segment): ResponseInterface
+    {
+        return $this->handleResponse(
+            $this->httpPatch(path: $this->getBasePath() . '/segments/' . $segmentId, body: $segment->toArray())
+        );
+    }
+
+    /**
+     * Delete a Contact Segment by ID. Returns `204 No Content` with an empty body.
+     * A segment can't be deleted while a campaign that uses it is scheduled, under review, queued
+     * or sending: that gets a `422`.
+     *
+     * @param int $segmentId
+     * @return ResponseInterface
+     */
+    public function deleteContactSegment(int $segmentId): ResponseInterface
+    {
+        return $this->handleResponse(
+            $this->httpDelete($this->getBasePath() . '/segments/' . $segmentId)
+        );
+    }
+
+    /**
+     * Get a page of Contacts, filtered by the given values. Filters left null are not sent.
+     * The response is wrapped in `{ data: [...], pagination }`. Pagination is cursor based:
+     * pass `pagination.next_token` as `$token` to get the next page, and stop when it is null.
+     *
+     * @param int|null    $listId    Only contacts that belong to this contact list
+     * @param int|null    $segmentId Only contacts that match this contact segment, unsubscribed ones included
+     * @param string|null $status    Only contacts with this status: `subscribed` or `unsubscribed`
+     * @param string|null $email     Only contacts whose email contains this value (case-insensitive)
+     * @param int|null    $perPage   Number of contacts per page (max 50, default 25)
+     * @param string|null $token     Cursor from `pagination.next_token` of the previous page
+     * @return ResponseInterface
+     */
+    public function getAllContacts(
+        ?int $listId = null,
+        ?int $segmentId = null,
+        ?string $status = null,
+        ?string $email = null,
+        ?int $perPage = null,
+        ?string $token = null
+    ): ResponseInterface {
+        $parameters = [];
+
+        if ($listId !== null) {
+            $parameters['list_id'] = $listId;
+        }
+
+        if ($segmentId !== null) {
+            $parameters['segment_id'] = $segmentId;
+        }
+
+        if ($status !== null) {
+            $parameters['status'] = $status;
+        }
+
+        if ($email !== null) {
+            $parameters['email'] = $email;
+        }
+
+        if ($perPage !== null) {
+            $parameters['per_page'] = $perPage;
+        }
+
+        if ($token !== null) {
+            $parameters['token'] = $token;
+        }
+
+        return $this->handleResponse(
+            $this->httpGet($this->getBasePath(), $parameters)
         );
     }
 

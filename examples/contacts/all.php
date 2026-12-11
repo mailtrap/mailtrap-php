@@ -46,6 +46,37 @@ try {
 }
 
 /**
+ * Get a page of contacts. All filters are optional: $listId, $segmentId, $status
+ * ('subscribed' or 'unsubscribed'), $email (case-insensitive substring match), $perPage
+ * (max 50, default 25) and $token.
+ *
+ * The response is wrapped in `{ data: [...], pagination }`. Pagination is cursor based:
+ * `pagination.next_token` is a string, and null on the last page.
+ *
+ * GET https://mailtrap.io/api/accounts/{account_id}/contacts
+ */
+try {
+    $segmentId = 1; // Replace 1 with the actual segment ID
+    $page = ResponseHelper::toArray(
+        $contacts->getAllContacts(segmentId: $segmentId, status: 'subscribed')
+    );
+
+    // print the response body (array)
+    var_dump($page);
+
+    // keep the same filters and pass `pagination.next_token` as $token to get the next page
+    $nextToken = $page['pagination']['next_token'] ?? null;
+    if ($nextToken !== null) {
+        $response = $contacts->getAllContacts(segmentId: $segmentId, status: 'subscribed', token: $nextToken);
+
+        var_dump(ResponseHelper::toArray($response));
+    }
+} catch (Exception $e) {
+    echo 'Caught exception: ',  $e->getMessage(), PHP_EOL;
+}
+
+
+/**
  * Get contact
  * With Subscription Topics, `data.subscription_topics` lists the contact's status per topic and
  * domain; it is null when the statuses can't be read right now, and absent without topics.
