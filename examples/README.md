@@ -58,6 +58,7 @@ Central index of runnable example scripts demonstrating Mailtrap PHP SDK feature
 |---------|------|
 | Contacts CRUD + list (filter by list, segment, status or email) | [`contacts/all.php`](contacts/all.php) |
 | Contact lists CRUD | [`contact-lists/all.php`](contact-lists/all.php) |
+| Contact segments CRUD + list | [`contact-segments/all.php`](contact-segments/all.php) |
 | Custom fields CRUD | [`contact-fields/all.php`](contact-fields/all.php) |
 | Email campaigns CRUD + list + lifecycle + stats | [`email-campaigns/all.php`](email-campaigns/all.php) |
 | Email marketing stats (campaigns + automations) | [`marketing-stats/all.php`](marketing-stats/all.php) |
