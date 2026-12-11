@@ -4,18 +4,25 @@ namespace Mailtrap\Tests\Api\General;
 
 use Mailtrap\Api\AbstractApi;
 use Mailtrap\Api\General\Contact;
+use Mailtrap\Config;
 use Mailtrap\DTO\Request\Contact\CreateContact;
 use Mailtrap\DTO\Request\Contact\CreateContactEvent;
+use Mailtrap\DTO\Request\Contact\CreateContactSegment;
 use Mailtrap\DTO\Request\Contact\ContactExportFilter;
 use Mailtrap\DTO\Request\Contact\ContactSubscriptionTopic;
 use Mailtrap\DTO\Request\Contact\UpdateContact;
+use Mailtrap\DTO\Request\Contact\UpdateContactSegment;
 use Mailtrap\DTO\Request\Contact\ImportContact;
 use Mailtrap\Exception\HttpClientException;
 use Mailtrap\Exception\HttpServerException;
 use Mailtrap\Exception\InvalidArgumentException;
+use Mailtrap\Exception\RuntimeException;
 use Mailtrap\Tests\MailtrapTestCase;
+use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7\Response;
 use Mailtrap\Helper\ResponseHelper;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\RequestInterface;
 
 /**
  * @covers Contact
@@ -26,6 +33,7 @@ class ContactTest extends MailtrapTestCase
 {
     private const FAKE_SUBSCRIPTION_TOPIC_ID = 17;
     private const FAKE_DOMAIN_ID = 3938;
+    private const FAKE_SEGMENT_ID = 12;
     private const FAKE_CONTACTS_NEXT_TOKEN = 'WzE3NDI5MDY5OTkxMjMsIjAxOGRkNWUzLWY2ZDItN2MwMC04ZjliLTAwMDAwMDAwMDAwMiJd';
 
     /**
@@ -192,6 +200,330 @@ class ContactTest extends MailtrapTestCase
         $response = $this->contact->deleteContactList($contactListId);
 
         $this->assertEquals(204, $response->getStatusCode());
+    }
+
+    public function testGetAllContactSegments(): void
+    {
+        $this->contact->expects($this->once())
+            ->method('httpGet')
+            ->with(AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts/segments', [])
+            ->willReturn(
+                new Response(
+                    200,
+                    ['Content-Type' => 'application/json'],
+                    json_encode([
+                        'data' => [
+                            $this->getExpectedContactSegment(),
+                            $this->getExpectedContactSegment(id: 13, name: 'Spring sale audience', conditions: []),
+                        ],
+                        'pagination' => $this->getExpectedContactSegmentsPagination(),
+                    ])
+                )
+            );
+
+        $response = $this->contact->getAllContactSegments();
+        $responseData = ResponseHelper::toArray($response);
+
+        $this->assertCount(2, $responseData['data']);
+        $this->assertSame(self::FAKE_SEGMENT_ID, $responseData['data'][0]['id']);
+        $this->assertSame($this->getContactSegmentConditions(), $responseData['data'][0]['conditions']);
+        $this->assertSame('2026-11-20T10:15:30.123Z', $responseData['data'][0]['created_at']);
+        // the list has no contact counts
+        $this->assertArrayNotHasKey('stats', $responseData['data'][0]);
+        $this->assertSame([], $responseData['data'][1]['conditions']);
+        $this->assertSame(1, $responseData['pagination']['token']);
+        $this->assertSame(2, $responseData['pagination']['next_token']);
+    }
+
+    public function testGetAllContactSegmentsWithPagination(): void
+    {
+        $this->contact->expects($this->once())
+            ->method('httpGet')
+            ->with(
+                AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts/segments',
+                ['per_page' => 20, 'token' => 2]
+            )
+            ->willReturn(
+                new Response(
+                    200,
+                    ['Content-Type' => 'application/json'],
+                    json_encode([
+                        'data' => [$this->getExpectedContactSegment()],
+                        'pagination' => $this->getExpectedContactSegmentsPagination(),
+                    ])
+                )
+            );
+
+        $response = $this->contact->getAllContactSegments(perPage: 20, token: 2);
+        $responseData = ResponseHelper::toArray($response);
+
+        $this->assertCount(1, $responseData['data']);
+    }
+
+    public function testGetContactSegment(): void
+    {
+        $this->contact->expects($this->once())
+            ->method('httpGet')
+            ->with(
+                AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts/segments/' . self::FAKE_SEGMENT_ID
+            )
+            ->willReturn(
+                new Response(
+                    200,
+                    ['Content-Type' => 'application/json'],
+                    json_encode([
+                        'data' => $this->getExpectedContactSegment() + [
+                            'stats' => ['contacts_count' => 340, 'subscribed_contacts_count' => 310],
+                        ],
+                    ])
+                )
+            );
+
+        $response = $this->contact->getContactSegment(self::FAKE_SEGMENT_ID);
+        $responseData = ResponseHelper::toArray($response)['data'];
+
+        $this->assertSame(self::FAKE_SEGMENT_ID, $responseData['id']);
+        $this->assertSame('Engaged Acme customers', $responseData['name']);
+        $this->assertSame(['contacts_count' => 340, 'subscribed_contacts_count' => 310], $responseData['stats']);
+    }
+
+    public function testGetContactSegmentNotFound(): void
+    {
+        $this->contact->expects($this->once())
+            ->method('httpGet')
+            ->with(AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts/segments/999')
+            ->willReturn(
+                new Response(404, ['Content-Type' => 'application/json'], json_encode(['error' => 'Not Found']))
+            );
+
+        $this->expectException(HttpClientException::class);
+        $this->expectExceptionCode(404);
+        $this->expectExceptionMessage('The requested entity has not been found. Errors: Not Found.');
+
+        $this->contact->getContactSegment(999);
+    }
+
+    public function testCreateContactSegment(): void
+    {
+        $this->contact->expects($this->once())
+            ->method('httpPost')
+            ->with(
+                AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts/segments',
+                [],
+                // the body is flat: no `segment` wrapper key
+                [
+                    'name' => 'Engaged Acme customers',
+                    'conditions' => $this->getContactSegmentConditions(),
+                ]
+            )
+            ->willReturn(
+                new Response(
+                    201,
+                    ['Content-Type' => 'application/json'],
+                    json_encode(['data' => $this->getExpectedContactSegment()])
+                )
+            );
+
+        $response = $this->contact->createContactSegment(
+            new CreateContactSegment(
+                name: 'Engaged Acme customers',
+                conditions: $this->getContactSegmentConditions()
+            )
+        );
+        $responseData = ResponseHelper::toArray($response);
+
+        $this->assertEquals(201, $response->getStatusCode());
+        $this->assertSame(self::FAKE_SEGMENT_ID, $responseData['data']['id']);
+    }
+
+    public function testCreateContactSegmentWithoutConditions(): void
+    {
+        $this->contact->expects($this->once())
+            ->method('httpPost')
+            ->with(
+                AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts/segments',
+                [],
+                ['name' => 'Spring sale audience']
+            )
+            ->willReturn(
+                new Response(
+                    201,
+                    ['Content-Type' => 'application/json'],
+                    json_encode(['data' => $this->getExpectedContactSegment(name: 'Spring sale audience', conditions: [])])
+                )
+            );
+
+        $response = $this->contact->createContactSegment(CreateContactSegment::init('Spring sale audience'));
+
+        $this->assertEquals(201, $response->getStatusCode());
+    }
+
+    public function testCreateContactSegmentSendsConditionsAsGiven(): void
+    {
+        $request = $this->sendThroughHttpClient(
+            fn (Contact $contact) => $contact->createContactSegment(
+                new CreateContactSegment(
+                    name: 'Engaged Acme customers',
+                    conditions: $this->getContactSegmentConditions()
+                )
+            )
+        );
+
+        $this->assertSame('POST', $request->getMethod());
+        $this->assertSame(
+            'https://' . AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts/segments',
+            (string) $request->getUri()
+        );
+        // nested values, `null` included, go out as they are
+        $this->assertSame(
+            ['name' => 'Engaged Acme customers', 'conditions' => $this->getContactSegmentConditions()],
+            json_decode((string) $request->getBody(), true)
+        );
+    }
+
+    public function testCreateContactSegmentWithInvalidConditions(): void
+    {
+        $this->contact->expects($this->once())
+            ->method('httpPost')
+            ->willReturn(
+                new Response(
+                    422,
+                    ['Content-Type' => 'application/json'],
+                    json_encode([
+                        'errors' => [
+                            'name' => ['has already been taken'],
+                            'conditions' => ['group 1, condition 2: operator is not allowed for this field'],
+                        ],
+                    ])
+                )
+            );
+
+        $this->expectException(HttpClientException::class);
+        $this->expectExceptionCode(422);
+        $this->expectExceptionMessage(
+            'Errors: name -> has already been taken. '
+            . 'conditions -> group 1, condition 2: operator is not allowed for this field.'
+        );
+
+        $this->contact->createContactSegment(
+            new CreateContactSegment(
+                name: 'Engaged Acme customers',
+                conditions: [[['name' => 'email', 'operator' => 'within_last_day', 'value' => 30]]]
+            )
+        );
+    }
+
+    public function testUpdateContactSegment(): void
+    {
+        $conditions = [[['name' => 'list_ids', 'operator' => 'equal', 'value' => [3229]]]];
+
+        $this->contact->expects($this->once())
+            ->method('httpPatch')
+            ->with(
+                AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts/segments/' . self::FAKE_SEGMENT_ID,
+                [],
+                ['name' => 'Acme customers', 'conditions' => $conditions]
+            )
+            ->willReturn(
+                new Response(
+                    200,
+                    ['Content-Type' => 'application/json'],
+                    json_encode(['data' => $this->getExpectedContactSegment(name: 'Acme customers', conditions: $conditions)])
+                )
+            );
+
+        $response = $this->contact->updateContactSegment(
+            self::FAKE_SEGMENT_ID,
+            new UpdateContactSegment(name: 'Acme customers', conditions: $conditions)
+        );
+        $responseData = ResponseHelper::toArray($response);
+
+        $this->assertSame('Acme customers', $responseData['data']['name']);
+        $this->assertSame($conditions, $responseData['data']['conditions']);
+    }
+
+    public function testUpdateContactSegmentWithNameOnlyLeavesConditionsOut(): void
+    {
+        // a key left out keeps its value; `"conditions": null` would get a 422
+        $request = $this->sendThroughHttpClient(
+            fn (Contact $contact) => $contact->updateContactSegment(
+                self::FAKE_SEGMENT_ID,
+                new UpdateContactSegment(name: 'Acme customers')
+            )
+        );
+
+        $this->assertSame('PATCH', $request->getMethod());
+        $this->assertSame(
+            'https://' . AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID
+            . '/contacts/segments/' . self::FAKE_SEGMENT_ID,
+            (string) $request->getUri()
+        );
+        $this->assertSame('{"name":"Acme customers"}', (string) $request->getBody());
+    }
+
+    public function testUpdateContactSegmentWithEmptyConditionsSendsEmptyList(): void
+    {
+        // `[]` removes all conditions, so it must go out as an empty list
+        $request = $this->sendThroughHttpClient(
+            fn (Contact $contact) => $contact->updateContactSegment(
+                self::FAKE_SEGMENT_ID,
+                new UpdateContactSegment(conditions: [])
+            )
+        );
+
+        $this->assertSame('PATCH', $request->getMethod());
+        $this->assertSame('{"conditions":[]}', (string) $request->getBody());
+    }
+
+    public function testUpdateContactSegmentRejectsEmptyPayload(): void
+    {
+        $this->contact->expects($this->never())->method('httpPatch');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('At least one attribute must be provided to update a contact segment.');
+
+        $this->contact->updateContactSegment(self::FAKE_SEGMENT_ID, new UpdateContactSegment());
+    }
+
+    public function testDeleteContactSegment(): void
+    {
+        $this->contact->expects($this->once())
+            ->method('httpDelete')
+            ->with(
+                AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts/segments/' . self::FAKE_SEGMENT_ID
+            )
+            ->willReturn(new Response(204));
+
+        $response = $this->contact->deleteContactSegment(self::FAKE_SEGMENT_ID);
+
+        $this->assertEquals(204, $response->getStatusCode());
+        $this->assertEmpty($response->getBody()->__toString());
+    }
+
+    public function testDeleteContactSegmentUsedByOngoingCampaign(): void
+    {
+        $this->contact->expects($this->once())
+            ->method('httpDelete')
+            ->with(
+                AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts/segments/' . self::FAKE_SEGMENT_ID
+            )
+            ->willReturn(
+                new Response(
+                    422,
+                    ['Content-Type' => 'application/json'],
+                    json_encode([
+                        'errors' => ['base' => ['There must be no ongoing email campaigns using this contact segment.']],
+                    ])
+                )
+            );
+
+        $this->expectException(HttpClientException::class);
+        $this->expectExceptionCode(422);
+        $this->expectExceptionMessage(
+            'Errors: base -> There must be no ongoing email campaigns using this contact segment.'
+        );
+
+        $this->contact->deleteContactSegment(self::FAKE_SEGMENT_ID);
     }
 
     public function testGetAllContacts(): void
@@ -1500,6 +1832,86 @@ class ContactTest extends MailtrapTestCase
         return [
             ['id' => 1, 'name' => 'List 1'],
             ['id' => 2, 'name' => 'List 2'],
+        ];
+    }
+
+    /**
+     * Sends the call through the SDK's own HTTP client and returns the request that went out,
+     * so a test can check the encoded body.
+     */
+    private function sendThroughHttpClient(callable $call): RequestInterface
+    {
+        $sentRequests = [];
+        $httpClient = $this->createMock(ClientInterface::class);
+        $httpClient->expects($this->once())
+            ->method('sendRequest')
+            ->willReturnCallback(function (RequestInterface $request) use (&$sentRequests): Response {
+                $sentRequests[] = $request;
+
+                return new Response(
+                    200,
+                    ['Content-Type' => 'application/json'],
+                    json_encode(['data' => $this->getExpectedContactSegment()])
+                );
+            });
+
+        $config = (new Config(self::DEFAULT_API_KEY))
+            ->setHttpClient($httpClient)
+            ->setRequestFactory(new Psr17Factory())
+            ->setStreamFactory(new Psr17Factory());
+
+        $call(new Contact($config, self::FAKE_ACCOUNT_ID));
+
+        return $sentRequests[0];
+    }
+
+    private function getExpectedContactSegment(
+        int $id = self::FAKE_SEGMENT_ID,
+        string $name = 'Engaged Acme customers',
+        ?array $conditions = null
+    ): array {
+        return [
+            'id' => $id,
+            'name' => $name,
+            'conditions' => $conditions ?? $this->getContactSegmentConditions(),
+            'created_at' => '2026-11-20T10:15:30.123Z',
+            'updated_at' => '2026-11-21T08:02:11.456Z',
+        ];
+    }
+
+    private function getContactSegmentConditions(): array
+    {
+        return [
+            [
+                ['name' => 'fields.company', 'operator' => 'ci_contain', 'value' => 'acme'],
+                ['name' => 'email', 'operator' => 'ends_with', 'value' => '@acme.com'],
+            ],
+            [
+                [
+                    'name' => 'contact_events',
+                    'operator' => 'nested_contain',
+                    'value' => [
+                        ['name' => 'event_type', 'operator' => 'equal', 'value' => 'open'],
+                        ['name' => 'campaign_id', 'operator' => 'optional_equal', 'value' => null],
+                        ['name' => 'created_at', 'operator' => 'within_last_day', 'value' => 30],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    private function getExpectedContactSegmentsPagination(): array
+    {
+        $basePath = 'https://mailtrap.io/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts/segments';
+
+        return [
+            'token' => 1,
+            'prev_token' => null,
+            'next_token' => 2,
+            'first_url' => $basePath . '?per_page=50&token=1',
+            'prev_url' => null,
+            'current_url' => $basePath . '?per_page=50&token=1',
+            'next_url' => $basePath . '?per_page=50&token=2',
         ];
     }
 
