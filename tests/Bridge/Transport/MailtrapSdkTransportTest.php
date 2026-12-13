@@ -146,10 +146,71 @@ class MailtrapSdkTransportTest extends MailtrapTestCase
         $sentMessage = $this->getTransport($emails)->send($email, $envelope);
 
         $this->assertSame('0c7fd939-02cf-11ed-88c2-0a58a9feac02', $sentMessage->getMessageId());
-        // original message recipients remain intact
-        $this->assertSame(['bar@example.com'], array_map(static fn (Address $a) => $a->getAddress(), $email->getTo()));
-        $this->assertSame(['cc@example.com'], array_map(static fn (Address $a) => $a->getAddress(), $email->getCc()));
-        $this->assertSame(['bcc@example.com'], array_map(static fn (Address $a) => $a->getAddress(), $email->getBcc()));
+        // neither the caller's message nor the one event listeners and the profiler hold is changed
+        foreach ([$email, $sentMessage->getOriginalMessage()] as $message) {
+            $this->assertSame(['bar@example.com'], array_map(static fn (Address $a) => $a->getAddress(), $message->getTo()));
+            $this->assertSame(['cc@example.com'], array_map(static fn (Address $a) => $a->getAddress(), $message->getCc()));
+            $this->assertSame(['bcc@example.com'], array_map(static fn (Address $a) => $a->getAddress(), $message->getBcc()));
+        }
+    }
+
+    public function testSendMatchesEnvelopeRecipientsCaseInsensitively(): void
+    {
+        $email = self::createEmail(new Email())
+            ->to(new Address('Bar@Example.com', 'Bar'));
+
+        $envelope = new Envelope(
+            new Address('foo@example.com'),
+            [
+                new Address('bar@example.com'),
+                new Address('Extra@example.com'),
+                new Address('extra@example.com'),
+            ]
+        );
+
+        $emails = $this->getEmailsMock();
+        $emails
+            ->expects($this->once())
+            ->method('httpPost')
+            ->with(AbstractApi::SENDMAIL_TRANSACTIONAL_HOST . '/api/send', [], [
+                'from' => ['email' => 'foo@example.com'],
+                'to' => [['email' => 'Bar@Example.com', 'name' => 'Bar'], ['email' => 'Extra@example.com']],
+                'subject' => 'Welcome',
+                'text' => 'Some text',
+            ])
+            ->willReturn(new Response(200, ['Content-Type' => 'application/json'], json_encode([
+                'success' => true,
+                'message_ids' => ['0c7fd939-02cf-11ed-88c2-0a58a9feac02'],
+            ])));
+
+        $this->getTransport($emails)->send($email, $envelope);
+    }
+
+    public function testSendKeepsAllRecipientsWithoutExplicitEnvelope(): void
+    {
+        $email = self::createEmail(new Email())
+            ->to(new Address('bar@example.com', 'Bar'))
+            ->cc(new Address('cc@example.com', 'Cc'))
+            ->bcc(new Address('bcc@example.com', 'Bcc'));
+
+        $emails = $this->getEmailsMock();
+        $emails
+            ->expects($this->once())
+            ->method('httpPost')
+            ->with(AbstractApi::SENDMAIL_TRANSACTIONAL_HOST . '/api/send', [], [
+                'from' => ['email' => 'foo@example.com'],
+                'to' => [['email' => 'bar@example.com', 'name' => 'Bar']],
+                'subject' => 'Welcome',
+                'text' => 'Some text',
+                'cc' => [['email' => 'cc@example.com', 'name' => 'Cc']],
+                'bcc' => [['email' => 'bcc@example.com', 'name' => 'Bcc']],
+            ])
+            ->willReturn(new Response(200, ['Content-Type' => 'application/json'], json_encode([
+                'success' => true,
+                'message_ids' => ['0c7fd939-02cf-11ed-88c2-0a58a9feac02'],
+            ])));
+
+        $this->getTransport($emails)->send($email);
     }
 
     public function testSendKeepsMatchingCcAndBccFromEnvelope(): void

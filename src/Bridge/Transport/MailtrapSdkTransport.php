@@ -94,8 +94,10 @@ class MailtrapSdkTransport extends AbstractTransport
         }
 
         foreach ($envelopeRecipients as $recipient) {
-            if (!isset($assigned[strtolower($recipient->getAddress())])) {
+            $key = strtolower($recipient->getAddress());
+            if (!isset($assigned[$key])) {
                 $to[] = $recipient;
+                $assigned[$key] = true;
             }
         }
 
