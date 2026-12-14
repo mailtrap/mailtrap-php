@@ -39,9 +39,15 @@ final class MailtrapSdkTransportFactory extends AbstractTransportFactory
         $emailsSendMailtrapClient = $this->getEmailsSendMailTrapClient($config);
         if ($emailsSendMailtrapClient instanceof MailtrapSandboxClient) {
             if (!$sandboxId) {
-                throw new RuntimeException(
-                    'You cannot send an email to a sandbox with an empty "sandboxId" parameter. Example -> "MAILER_DSN=mailtrap+sdk://APIKEY@sandbox.api.mailtrap.io?sandboxId=1234"'
-                );
+                // Keep the example in the account's data region
+                $exampleHost = false !== stripos((string) $config->getHost(), AbstractApi::SENDMAIL_SANDBOX_HOST_EU)
+                    ? AbstractApi::SENDMAIL_SANDBOX_HOST_EU
+                    : AbstractApi::SENDMAIL_SANDBOX_HOST;
+
+                throw new RuntimeException(sprintf(
+                    'You cannot send an email to a sandbox with an empty "sandboxId" parameter. Example -> "MAILER_DSN=mailtrap+sdk://APIKEY@%s?sandboxId=1234"',
+                    $exampleHost
+                ));
             }
 
             $emailsSendApiLayer = $emailsSendMailtrapClient->emails($sandboxId);
@@ -102,12 +108,19 @@ final class MailtrapSdkTransportFactory extends AbstractTransportFactory
         return (new MailtrapClient($config))->{$layer}();
     }
 
+    /**
+     * The host alone selects both the layer and the data region (global or EU). None of the hosts contains another,
+     * so a sandbox host can never resolve to a sending layer.
+     */
     private function determineLayerNameByHost(string $host): string
     {
         $hostLayers = [
             AbstractApi::SENDMAIL_TRANSACTIONAL_HOST => MailtrapClient::LAYER_TRANSACTIONAL_SENDING,
             AbstractApi::SENDMAIL_BULK_HOST => MailtrapClient::LAYER_BULK_SENDING,
             AbstractApi::SENDMAIL_SANDBOX_HOST => MailtrapClient::LAYER_SANDBOX,
+            AbstractApi::SENDMAIL_TRANSACTIONAL_HOST_EU => MailtrapClient::LAYER_TRANSACTIONAL_SENDING,
+            AbstractApi::SENDMAIL_BULK_HOST_EU => MailtrapClient::LAYER_BULK_SENDING,
+            AbstractApi::SENDMAIL_SANDBOX_HOST_EU => MailtrapClient::LAYER_SANDBOX,
         ];
 
         foreach ($hostLayers as $hostKey => $layer) {
@@ -120,14 +133,8 @@ final class MailtrapSdkTransportFactory extends AbstractTransportFactory
             sprintf(
                 'The "%s" host is not supported. Only these are available: %s',
                 $host,
-                implode(
-                    ', ',
-                    [
-                        AbstractApi::SENDMAIL_TRANSACTIONAL_HOST,
-                        AbstractApi::SENDMAIL_BULK_HOST,
-                        AbstractApi::SENDMAIL_SANDBOX_HOST
-                    ]
-            ))
+                implode(', ', array_keys($hostLayers))
+            )
         );
     }
 }
