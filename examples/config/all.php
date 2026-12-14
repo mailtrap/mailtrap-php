@@ -5,6 +5,7 @@ use Mailtrap\Helper\ResponseHelper;
 use Mailtrap\HttpClient\HttpClientBuilder;
 use Mailtrap\MailtrapSendingClient;
 use Mailtrap\Mime\MailtrapEmail;
+use Mailtrap\RegionAwareConfigInterface;
 use Symfony\Component\HttpClient\Psr18Client;
 use Symfony\Component\Mime\Address;
 
@@ -26,6 +27,10 @@ $config->setHttpClientBuilder(
 
 // Enable/Disable throwing exceptions on HTTP errors (by default it's enabled)
 $config->setResponseThrowOnError(true);
+
+// Data region of your Mailtrap account: REGION_GLOBAL (by default) or REGION_EU.
+// An account registered in the EU data region works only with the EU hosts (eu.mailtrap.io).
+$config->setRegion(RegionAwareConfigInterface::REGION_GLOBAL);
 
 
 // Now you can use $config to interact with Mailtrap Sending API

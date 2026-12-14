@@ -154,6 +154,8 @@ $client->sending()->emails()->send($email);  // https://send.api.eu.mailtrap.io/
 The region is `RegionAwareConfigInterface::REGION_GLOBAL` by default. A host set with `Config::setHost()` takes precedence over the region.
 For Symfony and Laravel, set the EU host in the DSN or `MAILTRAP_HOST`: see the [Symfony](src/Bridge/Symfony/README.md#eu-data-region) and [Laravel](src/Bridge/Laravel/README.md#eu-data-region) bridge docs.
 
+Examples with an EU variant next to the global one: [`sending/all.php`](examples/sending/all.php) (sending and template), [`bulk/bulk.php`](examples/bulk/bulk.php), [`sandbox/send-mail.php`](examples/sandbox/send-mail.php), [`batch/transactional.php`](examples/batch/transactional.php), [`batch/bulk.php`](examples/batch/bulk.php) and, for the general API, [`general/accounts.php`](examples/general/accounts.php). [`config/all.php`](examples/config/all.php) shows the region among the other `Config` options. In any other example, an EU account passes `region: RegionAwareConfigInterface::REGION_EU` to `MailtrapClient::initSendingEmails()`, or calls `->setRegion(RegionAwareConfigInterface::REGION_EU)` on the `Config` it builds.
+
 ### Full-featured usage example
 
 ```php
