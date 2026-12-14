@@ -123,6 +123,37 @@ Recommendations:
 - Use separate API tokens for Production and Sandbox.
 - Keep initialisation in a single factory object/service so that switching is centralised.
 
+### EU data region
+An account registered in Mailtrap's EU data region works only with the EU hosts: its API token is rejected by the global hosts, and a global token is rejected by the EU ones. Pass the region and the SDK picks the EU host of every API:
+
+| API | Global | EU |
+|-----|--------|----|
+| Transactional sending | `send.api.mailtrap.io` | `send.api.eu.mailtrap.io` |
+| Bulk sending | `bulk.api.mailtrap.io` | `bulk.api.eu.mailtrap.io` |
+| Sandbox sending | `sandbox.api.mailtrap.io` | `sandbox.api.eu.mailtrap.io` |
+| General API (accounts, domains, contacts, sandbox management, inbound...) | `mailtrap.io` | `eu.mailtrap.io` |
+
+```php
+<?php
+
+use Mailtrap\Config;
+use Mailtrap\MailtrapClient;
+use Mailtrap\RegionAwareConfigInterface;
+
+// Sending only
+$mailtrap = MailtrapClient::initSendingEmails(apiKey: $apiKey, region: RegionAwareConfigInterface::REGION_EU);
+$bulk     = MailtrapClient::initSendingEmails(apiKey: $apiKey, isBulk: true, region: RegionAwareConfigInterface::REGION_EU);
+$sandbox  = MailtrapClient::initSendingEmails(apiKey: $apiKey, isSandbox: true, sandboxId: $sandboxId, region: RegionAwareConfigInterface::REGION_EU);
+
+// The whole client: general, sending, bulk sending, sandbox and inbound
+$client = new MailtrapClient((new Config($apiKey))->setRegion(RegionAwareConfigInterface::REGION_EU));
+$client->general()->accounts()->getList();   // https://eu.mailtrap.io/api/accounts
+$client->sending()->emails()->send($email);  // https://send.api.eu.mailtrap.io/api/send
+```
+
+The region is `RegionAwareConfigInterface::REGION_GLOBAL` by default. A host set with `Config::setHost()` takes precedence over the region.
+For Symfony and Laravel, set the EU host in the DSN or `MAILTRAP_HOST`: see the [Symfony](src/Bridge/Symfony/README.md#eu-data-region) and [Laravel](src/Bridge/Laravel/README.md#eu-data-region) bridge docs.
+
 ### Full-featured usage example
 
 ```php

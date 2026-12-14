@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mailtrap\Tests;
 
+use Mailtrap\Api\AbstractApi;
 use Mailtrap\Api\Sandbox\Emails as SandboxSendingEmails;
 use Mailtrap\Api\Sandbox\Inbox;
 use Mailtrap\Api\Sandbox\Sandbox;
@@ -11,6 +12,7 @@ use Mailtrap\Api\Sandbox\SandboxInterface;
 use Mailtrap\Exception\InvalidArgumentException;
 use Mailtrap\MailtrapClient;
 use Mailtrap\MailtrapSandboxClient;
+use Mailtrap\RegionAwareConfigInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -151,6 +153,19 @@ class MailtrapSandboxClientTest extends MailtrapClientTestCase
 
         $this->assertInstanceOf(SandboxSendingEmails::class, $emails);
         $this->assertSame(self::FAKE_SANDBOX_ID, $emails->getSandboxId());
+    }
+
+    public function testInitSandboxSendingEmailsInEuRegion(): void
+    {
+        $this->assertSame(
+            AbstractApi::SENDMAIL_SANDBOX_HOST_EU,
+            $this->resolveHost(MailtrapClient::initSendingEmails(
+                apiKey: self::DEFAULT_API_KEY,
+                isSandbox: true,
+                sandboxId: self::FAKE_SANDBOX_ID,
+                region: RegionAwareConfigInterface::REGION_EU
+            ))
+        );
     }
 
     public function testInitSandboxSendingEmailsWithInboxIdIsDeprecated(): void

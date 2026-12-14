@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mailtrap\Tests;
 
+use Closure;
 use Mailtrap\ConfigInterface;
 use Mailtrap\HttpClient\HttpClientBuilderInterface;
 use PHPUnit\Framework\TestCase;
@@ -70,5 +71,15 @@ abstract class MailtrapTestCase extends TestCase
             ->willReturn($this->getHttpClientMock());
 
         return $builder;
+    }
+
+    /**
+     * The host an API layer object sends its requests to (its protected getHost()).
+     */
+    protected function resolveHost(object $api): string
+    {
+        return Closure::bind(function (): string {
+            return $this->getHost();
+        }, $api, get_class($api))();
     }
 }

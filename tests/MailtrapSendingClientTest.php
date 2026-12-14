@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Mailtrap\Tests;
 
+use Mailtrap\Api\AbstractApi;
 use Mailtrap\Api\Sending\Emails as TransactionSendingEmails;
 use Mailtrap\Api\Sending\SendingInterface;
+use Mailtrap\Exception\InvalidArgumentException;
 use Mailtrap\MailtrapClient;
 use Mailtrap\MailtrapSendingClient;
+use Mailtrap\RegionAwareConfigInterface;
 
 /**
  * @covers MailtrapSendingClient
@@ -45,5 +48,24 @@ class MailtrapSendingClientTest extends MailtrapClientTestCase
             TransactionSendingEmails::class,
             MailtrapClient::initSendingEmails(apiKey: self::DEFAULT_API_KEY)
         );
+    }
+
+    public function testInitTransactionSendingEmailsHostByRegion(): void
+    {
+        $this->assertSame(
+            AbstractApi::SENDMAIL_TRANSACTIONAL_HOST,
+            $this->resolveHost(MailtrapClient::initSendingEmails(apiKey: self::DEFAULT_API_KEY))
+        );
+        $this->assertSame(
+            AbstractApi::SENDMAIL_TRANSACTIONAL_HOST_EU,
+            $this->resolveHost(MailtrapClient::initSendingEmails(apiKey: self::DEFAULT_API_KEY, region: RegionAwareConfigInterface::REGION_EU))
+        );
+    }
+
+    public function testInitSendingEmailsWithUnsupportedRegion(): void
+    {
+        $this->expectExceptionObject(new InvalidArgumentException('"region" must be one of "global", "eu"; "us" given'));
+
+        MailtrapClient::initSendingEmails(apiKey: self::DEFAULT_API_KEY, region: 'us');
     }
 }

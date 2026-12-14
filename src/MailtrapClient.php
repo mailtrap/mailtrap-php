@@ -38,6 +38,7 @@ class MailtrapClient extends AbstractMailtrapClient
     /**
      * @param int|null $sandboxId required for the sandbox API
      * @param int|null $inboxId   deprecated, use $sandboxId instead
+     * @param string   $region    data region of the account: RegionAwareConfigInterface::REGION_GLOBAL (default) or RegionAwareConfigInterface::REGION_EU
      */
     public static function initSendingEmails(
         string $apiKey,
@@ -45,6 +46,7 @@ class MailtrapClient extends AbstractMailtrapClient
         bool $isSandbox = false,
         ?int $sandboxId = null,
         ?int $inboxId = null,
+        string $region = RegionAwareConfigInterface::REGION_GLOBAL,
     ): EmailsSendApiInterface {
         $sandboxId = Deprecation::renamedArgument(
             self::class . '::initSendingEmails()',
@@ -53,7 +55,7 @@ class MailtrapClient extends AbstractMailtrapClient
             $inboxId,
             $sandboxId
         );
-        $client = new self(new Config($apiKey));
+        $client = new self((new Config($apiKey))->setRegion($region));
 
         if ($isBulk && $isSandbox) {
             throw new InvalidArgumentException('Bulk mode is not applicable for sandbox API');

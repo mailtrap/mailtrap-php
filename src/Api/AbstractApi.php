@@ -9,6 +9,7 @@ use Mailtrap\Exception\HttpClientException;
 use Mailtrap\Exception\HttpException;
 use Mailtrap\Exception\HttpServerException;
 use Mailtrap\Exception\InvalidArgumentException;
+use Mailtrap\RegionAwareConfigInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\ResponseInterface;
 
@@ -21,6 +22,23 @@ abstract class AbstractApi
     public const SENDMAIL_TRANSACTIONAL_HOST = 'send.api.mailtrap.io';
     public const SENDMAIL_SANDBOX_HOST = 'sandbox.api.mailtrap.io';
     public const SENDMAIL_BULK_HOST = 'bulk.api.mailtrap.io';
+
+    // EU data region (RegionAwareConfigInterface::REGION_EU)
+    public const DEFAULT_HOST_EU = 'eu.mailtrap.io';
+    public const SENDMAIL_TRANSACTIONAL_HOST_EU = 'send.api.eu.mailtrap.io';
+    public const SENDMAIL_SANDBOX_HOST_EU = 'sandbox.api.eu.mailtrap.io';
+    public const SENDMAIL_BULK_HOST_EU = 'bulk.api.eu.mailtrap.io';
+
+    /**
+     * The host of each data region, used when the config sets no host. An API layer with its own hosts
+     * (e.g. sending) overrides it with a host for every RegionAwareConfigInterface::REGIONS value.
+     *
+     * @internal
+     */
+    protected const REGION_HOSTS = [
+        RegionAwareConfigInterface::REGION_GLOBAL => self::DEFAULT_HOST,
+        RegionAwareConfigInterface::REGION_EU => self::DEFAULT_HOST_EU,
+    ];
 
     protected ConfigInterface $config;
     protected ClientInterface $httpClient;
@@ -78,7 +96,7 @@ abstract class AbstractApi
 
     protected function getHost(): string
     {
-        return $this->config->getHost() ?: self::DEFAULT_HOST;
+        return $this->config->getHost() ?: static::REGION_HOSTS[$this->resolveRegion()];
     }
 
     protected function handleResponse(ResponseInterface $response): ResponseInterface
@@ -105,6 +123,27 @@ abstract class AbstractApi
         }
 
         return $response;
+    }
+
+    /**
+     * The config's data region. A config without a region (a custom ConfigInterface implementation) stays in the
+     * global region; an unknown region is rejected rather than sent to the global one.
+     */
+    private function resolveRegion(): string
+    {
+        $region = $this->config instanceof RegionAwareConfigInterface
+            ? $this->config->getRegion()
+            : RegionAwareConfigInterface::REGION_GLOBAL;
+
+        if (!in_array($region, RegionAwareConfigInterface::REGIONS, true)) {
+            throw new InvalidArgumentException(sprintf(
+                '"region" must be one of "%s"; "%s" given',
+                implode('", "', RegionAwareConfigInterface::REGIONS),
+                $region
+            ));
+        }
+
+        return $region;
     }
 
     /**
