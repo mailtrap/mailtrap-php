@@ -42,28 +42,13 @@ try {
  * Email Sandbox API (EU data region)
  *
  * An account registered in the EU data region works only with the EU hosts (eu.mailtrap.io).
+ * Create the client with the region and an EU account API token, then send the same email as above: $euMailtrap->send($email).
  *
  * POST https://sandbox.api.eu.mailtrap.io/api/send/{inbox_id}
  */
-try {
-    $mailtrap = MailtrapClient::initSendingEmails(
-        apiKey: $_ENV['MAILTRAP_API_KEY'], #your API token from here https://eu.mailtrap.io/settings/api-tokens
-        isSandbox: true, # Sandbox sending (@see https://help.mailtrap.io/article/109-getting-started-with-mailtrap-email-testing)
-        sandboxId: $_ENV['MAILTRAP_SANDBOX_ID'], # required param for sandbox sending
-        region: RegionAwareConfigInterface::REGION_EU, # EU data region account
-    );
-
-    $email = (new MailtrapEmail())
-        ->from(new Address('mailtrap@example.com', 'Mailtrap Test'))
-        ->to(new Address('email@example.com', 'Jon'))
-        ->subject('Hello from Mailtrap!')
-        ->text('Welcome to Mailtrap Sandbox!')
-    ;
-
-    $response = $mailtrap->send($email);
-
-    // print information from the response
-    var_dump(ResponseHelper::toArray($response)); // body (array)
-} catch (Exception $e) {
-    echo 'Caught exception: ',  $e->getMessage(), "\n";
-}
+$euMailtrap = MailtrapClient::initSendingEmails(
+    apiKey: $_ENV['MAILTRAP_API_KEY'], #your API token from here https://eu.mailtrap.io/settings/api-tokens
+    isSandbox: true, # Sandbox sending (@see https://help.mailtrap.io/article/109-getting-started-with-mailtrap-email-testing)
+    sandboxId: $_ENV['MAILTRAP_SANDBOX_ID'], # required param for sandbox sending
+    region: RegionAwareConfigInterface::REGION_EU, # EU data region account
+);

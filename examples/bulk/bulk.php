@@ -68,54 +68,12 @@ try {
  * Email Bulk Sending API (EU data region)
  *
  * An account registered in the EU data region works only with the EU hosts (eu.mailtrap.io).
+ * Create the client with the region and an EU account API token, then send the same email as above: $euBulkMailtrap->send($email).
  *
  * POST https://bulk.api.eu.mailtrap.io/api/send
  */
-try {
-    $bulkMailtrap = MailtrapClient::initSendingEmails(
-        apiKey: $_ENV['MAILTRAP_API_KEY'], #your API token from here https://eu.mailtrap.io/settings/api-tokens
-        isBulk: true, # Bulk sending (@see https://help.mailtrap.io/article/113-sending-streams)
-        region: RegionAwareConfigInterface::REGION_EU, # EU data region account
-    );
-
-    $email = (new MailtrapEmail())
-        ->from(new Address('example@YOUR-DOMAIN-HERE.com', 'Mailtrap Test')) // <--- you should use your domain here that you installed in the eu.mailtrap.io admin area (otherwise you will get 401)
-        ->replyTo(new Address('reply@YOUR-DOMAIN-HERE.com'))
-        ->to(new Address('email@example.com', 'Jon'))
-        ->priority(Email::PRIORITY_HIGH)
-        ->cc('mailtrapqa@example.com')
-        ->addCc('staging@example.com')
-        ->bcc('mailtrapdev@example.com')
-        ->subject('Best practices of building HTML emails')
-        ->text('Hey! Learn the best practices of building HTML emails and play with ready-to-go templates. Mailtrap’s Guide on How to Build HTML Email is live on our blog')
-        ->html(
-            '<html>
-            <body>
-            <p><br>Hey</br>
-            Learn the best practices of building HTML emails and play with ready-to-go templates.</p>
-            <p><a href="https://mailtrap.io/blog/build-html-email/">Mailtrap’s Guide on How to Build HTML Email</a> is live on our blog</p>
-            <img src="cid:logo">
-            </body>
-        </html>'
-        )
-        ->embed(fopen('https://mailtrap.io/wp-content/uploads/2021/04/mailtrap-new-logo.svg', 'r'), 'logo', 'image/svg+xml')
-        ->attachFromPath('README.md')
-        ->customVariables([
-          'user_id' => '45982',
-          'batch_id' => 'PSJ-12'
-        ])
-        ->category('Integration Test')
-    ;
-
-    // Custom email headers (optional)
-    $email->getHeaders()
-        ->addTextHeader('X-Message-Source', 'test.com')
-        ->add(new UnstructuredHeader('X-Mailer', 'Mailtrap PHP Client'))
-    ;
-
-    $response = $bulkMailtrap->send($email);
-
-    var_dump(ResponseHelper::toArray($response)); // body (array)
-} catch (Exception $e) {
-    echo 'Caught exception: ',  $e->getMessage(), "\n";
-}
+$euBulkMailtrap = MailtrapClient::initSendingEmails(
+    apiKey: $_ENV['MAILTRAP_API_KEY'], #your API token from here https://eu.mailtrap.io/settings/api-tokens
+    isBulk: true, # Bulk sending (@see https://help.mailtrap.io/article/113-sending-streams)
+    region: RegionAwareConfigInterface::REGION_EU, # EU data region account
+);
