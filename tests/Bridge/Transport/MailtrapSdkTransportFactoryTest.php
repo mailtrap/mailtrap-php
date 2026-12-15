@@ -9,6 +9,7 @@ use Mailtrap\Api\AbstractApi;
 use Mailtrap\Api\BulkSending\Emails as BulkSendingEmails;
 use Mailtrap\Api\Sandbox\Emails as SandboxEmails;
 use Mailtrap\Api\Sending\Emails as SendingEmails;
+use Mailtrap\Api\EmailsSendApiInterface;
 use Mailtrap\Bridge\Transport\MailtrapSdkTransport;
 use Mailtrap\Bridge\Transport\MailtrapSdkTransportFactory;
 use Mailtrap\Config;
@@ -224,7 +225,8 @@ class MailtrapSdkTransportFactoryTest extends TransportFactoryTestCase
 
     /**
      * Every region's sending host of each layer selects that layer, so a region added to the layers'
-     * REGION_HOSTS but not to the factory's host map fails here.
+     * REGION_HOSTS but not to the factory's host map fails here. The layers are listed by hand: the transport
+     * supports exactly these three.
      *
      * @dataProvider regionSendingHostsProvider
      */
@@ -262,11 +264,15 @@ class MailtrapSdkTransportFactoryTest extends TransportFactoryTestCase
      */
     public function testNoSendingHostContainsAnother(): void
     {
+        $sendingLayers = array_filter(
+            self::apiLayerClasses(),
+            static fn (string $apiClass): bool => is_subclass_of($apiClass, EmailsSendApiInterface::class)
+        );
         $hosts = array_merge(...array_map(
             static fn (string $emailsClass): array => array_values(
                 (new ReflectionClassConstant($emailsClass, 'REGION_HOSTS'))->getValue()
             ),
-            [SendingEmails::class, BulkSendingEmails::class, SandboxEmails::class]
+            array_values($sendingLayers)
         ));
 
         foreach ($hosts as $host) {

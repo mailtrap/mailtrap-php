@@ -89,10 +89,10 @@ class RegionHostTest extends MailtrapTestCase
 
     public static function regionHostsMapProvider(): iterable
     {
-        yield 'general (and every layer that keeps the base map)' => [AbstractApi::class];
-        yield 'transactional' => [SendingEmails::class];
-        yield 'bulk' => [BulkSendingEmails::class];
-        yield 'sandbox sending' => [SandboxEmails::class];
+        // Every API layer, with the map it actually uses: its own REGION_HOSTS or the inherited one
+        foreach (self::apiLayerClasses() as $apiClass) {
+            yield $apiClass => [$apiClass];
+        }
     }
 
     public function testUnsupportedRegionOfCustomConfigIsRejected(): void
