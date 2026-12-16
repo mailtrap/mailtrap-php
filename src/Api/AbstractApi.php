@@ -11,6 +11,7 @@ use Mailtrap\Exception\HttpServerException;
 use Mailtrap\Exception\InvalidArgumentException;
 use Mailtrap\Exception\LogicException;
 use Mailtrap\Exception\UnsupportedRegionException;
+use Mailtrap\Helper\ResponseHelper;
 use Mailtrap\RegionAwareConfigInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -110,6 +111,36 @@ abstract class AbstractApi
             return $response;
         }
 
+        return $this->checkResponseStatus($response);
+    }
+
+    /**
+     * Walks a paginated list and yields its items one by one. $fetchPage gets null for the first
+     * page and then each `pagination.next_token`, until the token is null. A page is only fetched
+     * when the loop reaches it. A failed page throws even with throw-on-error turned off, so the
+     * loop can't end early without notice.
+     *
+     * @param callable(int|string|null): ResponseInterface $fetchPage
+     *
+     * @return \Generator<int, array>
+     */
+    protected function iteratePages(callable $fetchPage): \Generator
+    {
+        $token = null;
+
+        do {
+            $page = ResponseHelper::toArray($this->checkResponseStatus($fetchPage($token)));
+
+            foreach ($page['data'] as $item) {
+                yield $item;
+            }
+
+            $token = $page['pagination']['next_token'] ?? null;
+        } while ($token !== null);
+    }
+
+    private function checkResponseStatus(ResponseInterface $response): ResponseInterface
+    {
         $statusCode = $response->getStatusCode();
         switch (true) {
             case $statusCode >= 200 && $statusCode < 300:
