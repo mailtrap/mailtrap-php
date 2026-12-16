@@ -1,0 +1,22 @@
+examples/contact-segments/all.php
+  h_68ae9308e52348 18-19,21-22,27-28
+examples/contacts/all.php
+  h_68ae9308e52348 49-51,53-54,60-61
+src/Api/AbstractApi.php
+  h_68ae9308e52348 12,91-120
+src/Api/General/Contact.php
+  h_68ae9308e52348 113-132,137,143,218-249,254,264
+tests/Api/General/ContactTest.php
+  h_68ae9308e52348 8,206,225,239,258,264-291,558,567,583,602,615,627,632,652-750
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "72897f5977d4d96042c5186278b65d8529a1a513",
+  "prompts": {},
+  "humans": {
+    "h_68ae9308e52348": {
+      "author": "Alex Shchyhol <oleksandr.shchyhol@railsware.com>"
+    }
+  }
+}
