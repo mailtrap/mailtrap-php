@@ -15,22 +15,17 @@ $config = new Config($_ENV['MAILTRAP_API_KEY']); // your API token from https://
 $contacts = (new MailtrapGeneralClient($config))->contacts($accountId);
 
 /**
- * Get a page of contact segments, oldest first, without contact counts.
- * Optional: $perPage (max 100, default 50) and $token (page number).
+ * Get all contact segments, oldest first, without contact counts.
+ * Optional: $perPage (segments per request, max 100, default 50).
  *
- * The response is wrapped in `{ data: [...], pagination }`.
+ * getAllContactSegments() fetches the pages as the loop reaches them. For a single page, use
+ * getContactSegments($perPage, $token) and pass `pagination.next_token` as $token.
  *
  * GET https://mailtrap.io/api/accounts/{account_id}/contacts/segments
  */
 try {
-    $segments = ResponseHelper::toArray($contacts->getAllContactSegments(perPage: 50));
-
-    var_dump($segments);
-
-    // pass `pagination.next_token` with the same $perPage to get the next page
-    $nextToken = $segments['pagination']['next_token'] ?? null;
-    if ($nextToken !== null) {
-        var_dump(ResponseHelper::toArray($contacts->getAllContactSegments(perPage: 50, token: $nextToken)));
+    foreach ($contacts->getAllContactSegments() as $segment) {
+        echo $segment['id'], ': ', $segment['name'], PHP_EOL;
     }
 } catch (Exception $e) {
     echo 'Caught exception: ', $e->getMessage(), PHP_EOL;

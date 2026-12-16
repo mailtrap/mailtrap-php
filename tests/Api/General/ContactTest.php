@@ -5,6 +5,7 @@ namespace Mailtrap\Tests\Api\General;
 use Mailtrap\Api\AbstractApi;
 use Mailtrap\Api\General\Contact;
 use Mailtrap\Config;
+use Mailtrap\ConfigInterface;
 use Mailtrap\DTO\Request\Contact\CreateContact;
 use Mailtrap\DTO\Request\Contact\CreateContactEvent;
 use Mailtrap\DTO\Request\Contact\CreateContactSegment;
@@ -202,7 +203,7 @@ class ContactTest extends MailtrapTestCase
         $this->assertEquals(204, $response->getStatusCode());
     }
 
-    public function testGetAllContactSegments(): void
+    public function testGetContactSegments(): void
     {
         $this->contact->expects($this->once())
             ->method('httpGet')
@@ -221,7 +222,7 @@ class ContactTest extends MailtrapTestCase
                 )
             );
 
-        $response = $this->contact->getAllContactSegments();
+        $response = $this->contact->getContactSegments();
         $responseData = ResponseHelper::toArray($response);
 
         $this->assertCount(2, $responseData['data']);
@@ -235,7 +236,7 @@ class ContactTest extends MailtrapTestCase
         $this->assertSame(2, $responseData['pagination']['next_token']);
     }
 
-    public function testGetAllContactSegmentsWithPagination(): void
+    public function testGetContactSegmentsWithPagination(): void
     {
         $this->contact->expects($this->once())
             ->method('httpGet')
@@ -254,10 +255,38 @@ class ContactTest extends MailtrapTestCase
                 )
             );
 
-        $response = $this->contact->getAllContactSegments(perPage: 20, token: 2);
+        $response = $this->contact->getContactSegments(perPage: 20, token: 2);
         $responseData = ResponseHelper::toArray($response);
 
         $this->assertCount(1, $responseData['data']);
+    }
+
+    public function testGetAllContactSegmentsWalksEveryPage(): void
+    {
+        $path = AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts/segments';
+        // expected query, segment on the page, next_token
+        $pages = [
+            [['per_page' => 20], 12, 2],
+            [['per_page' => 20, 'token' => 2], 13, 3],
+            [['per_page' => 20, 'token' => 3], 14, null],
+        ];
+
+        $this->contact->expects($this->exactly(3))
+            ->method('httpGet')
+            ->willReturnCallback(function (string $calledPath, array $parameters) use ($path, &$pages): Response {
+                [$expectedParameters, $segmentId, $nextToken] = array_shift($pages);
+                $this->assertSame($path, $calledPath);
+                $this->assertSame($expectedParameters, $parameters);
+
+                return new Response(200, ['Content-Type' => 'application/json'], json_encode([
+                    'data' => [$this->getExpectedContactSegment(id: $segmentId)],
+                    'pagination' => ['next_token' => $nextToken],
+                ]));
+            });
+
+        $segments = iterator_to_array($this->contact->getAllContactSegments(perPage: 20));
+
+        $this->assertSame([12, 13, 14], array_column($segments, 'id'));
     }
 
     public function testGetContactSegment(): void
@@ -526,7 +555,7 @@ class ContactTest extends MailtrapTestCase
         $this->contact->deleteContactSegment(self::FAKE_SEGMENT_ID);
     }
 
-    public function testGetAllContacts(): void
+    public function testGetContacts(): void
     {
         $this->contact->expects($this->once())
             ->method('httpGet')
@@ -535,7 +564,7 @@ class ContactTest extends MailtrapTestCase
                 new Response(200, ['Content-Type' => 'application/json'], json_encode($this->getExpectedContactsPage()))
             );
 
-        $response = $this->contact->getAllContacts();
+        $response = $this->contact->getContacts();
         $responseData = ResponseHelper::toArray($response);
 
         $this->assertInstanceOf(Response::class, $response);
@@ -551,7 +580,7 @@ class ContactTest extends MailtrapTestCase
         $this->assertSame(self::FAKE_CONTACTS_NEXT_TOKEN, $responseData['pagination']['next_token']);
     }
 
-    public function testGetAllContactsWithAllFilters(): void
+    public function testGetContactsWithAllFilters(): void
     {
         $this->contact->expects($this->once())
             ->method('httpGet')
@@ -570,7 +599,7 @@ class ContactTest extends MailtrapTestCase
                 new Response(200, ['Content-Type' => 'application/json'], json_encode($this->getExpectedContactsPage(null)))
             );
 
-        $response = $this->contact->getAllContacts(
+        $response = $this->contact->getContacts(
             listId: 3229,
             segmentId: 12,
             status: 'subscribed',
@@ -583,7 +612,7 @@ class ContactTest extends MailtrapTestCase
         $this->assertNull($responseData['pagination']['next_token']);
     }
 
-    public function testGetAllContactsSendsOnlyGivenFilters(): void
+    public function testGetContactsSendsOnlyGivenFilters(): void
     {
         $this->contact->expects($this->once())
             ->method('httpGet')
@@ -595,12 +624,12 @@ class ContactTest extends MailtrapTestCase
                 new Response(200, ['Content-Type' => 'application/json'], json_encode($this->getExpectedContactsPage()))
             );
 
-        $response = $this->contact->getAllContacts(segmentId: 12, status: 'unsubscribed');
+        $response = $this->contact->getContacts(segmentId: 12, status: 'unsubscribed');
 
         $this->assertEquals(200, $response->getStatusCode());
     }
 
-    public function testGetAllContactsWithUnknownSegment(): void
+    public function testGetContactsWithUnknownSegment(): void
     {
         $this->contact->expects($this->once())
             ->method('httpGet')
@@ -620,7 +649,105 @@ class ContactTest extends MailtrapTestCase
         $this->expectExceptionCode(422);
         $this->expectExceptionMessage('Errors: segment_id -> not found.');
 
-        $this->contact->getAllContacts(segmentId: 999);
+        $this->contact->getContacts(segmentId: 999);
+    }
+
+    public function testGetAllContactsWalksEveryPage(): void
+    {
+        $path = AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts';
+        $filters = ['segment_id' => 12, 'status' => 'subscribed', 'per_page' => 50];
+        // expected query, contact on the page, next_token
+        $pages = [
+            [$filters, 'first@example.com', 'cursor-2'],
+            [$filters + ['token' => 'cursor-2'], 'second@example.com', 'cursor-3'],
+            [$filters + ['token' => 'cursor-3'], 'third@example.com', null],
+        ];
+
+        $this->contact->expects($this->exactly(3))
+            ->method('httpGet')
+            ->willReturnCallback(function (string $calledPath, array $parameters) use ($path, &$pages): Response {
+                [$expectedParameters, $email, $nextToken] = array_shift($pages);
+                $this->assertSame($path, $calledPath);
+                $this->assertSame($expectedParameters, $parameters);
+
+                return new Response(200, ['Content-Type' => 'application/json'], json_encode([
+                    'data' => [['email' => $email]],
+                    'pagination' => ['next_token' => $nextToken],
+                ]));
+            });
+
+        $contacts = iterator_to_array(
+            $this->contact->getAllContacts(segmentId: 12, status: 'subscribed', perPage: 50)
+        );
+
+        $this->assertSame(
+            ['first@example.com', 'second@example.com', 'third@example.com'],
+            array_column($contacts, 'email')
+        );
+    }
+
+    public function testGetAllContactsSendsNothingUntilTheLoopStarts(): void
+    {
+        $this->contact->expects($this->never())->method('httpGet');
+
+        $this->contact->getAllContacts(status: 'subscribed');
+    }
+
+    public function testGetAllContactsFetchesTheNextPageOnlyWhenTheLoopReachesIt(): void
+    {
+        $this->contact->expects($this->once())
+            ->method('httpGet')
+            ->willReturn(
+                // the page has a next_token, but the loop stops before it is used
+                new Response(200, ['Content-Type' => 'application/json'], json_encode($this->getExpectedContactsPage()))
+            );
+
+        $emails = [];
+        foreach ($this->contact->getAllContacts() as $contact) {
+            $emails[] = $contact['email'];
+            if (count($emails) === 2) {
+                break;
+            }
+        }
+
+        $this->assertSame(['john.smith@example.com', 'jane.doe@example.com'], $emails);
+    }
+
+    public function testGetAllContactsThrowsOnAFailedPageWithThrowOnErrorOff(): void
+    {
+        $config = $this->getMockBuilder(ConfigInterface::class)
+            ->onlyMethods(['getHttpClientBuilder', 'getApiToken', 'getHost', 'isResponseThrowOnError'])
+            ->getMock();
+        $config->method('getHttpClientBuilder')->willReturn($this->getHttpClientBuilderMock());
+        $config->method('isResponseThrowOnError')->willReturn(false);
+
+        $contact = $this->getMockBuilder(Contact::class)
+            ->onlyMethods(['httpGet'])
+            ->setConstructorArgs([$config, self::FAKE_ACCOUNT_ID])
+            ->getMock();
+
+        $responses = [
+            new Response(200, ['Content-Type' => 'application/json'], json_encode($this->getExpectedContactsPage())),
+            new Response(429, ['Content-Type' => 'application/json'], json_encode(['errors' => 'Rate limit exceeded'])),
+        ];
+        $contact->expects($this->exactly(2))
+            ->method('httpGet')
+            ->willReturnCallback(function () use (&$responses): Response {
+                return array_shift($responses);
+            });
+
+        $emails = [];
+        try {
+            foreach ($contact->getAllContacts() as $item) {
+                $emails[] = $item['email'];
+            }
+            $this->fail('A failed page must throw');
+        } catch (HttpClientException $e) {
+            $this->assertSame(429, $e->getCode());
+        }
+
+        // the first page's contacts came through before the second page failed
+        $this->assertSame(['john.smith@example.com', 'jane.doe@example.com'], $emails);
     }
 
     public function testGetContactById(): void
