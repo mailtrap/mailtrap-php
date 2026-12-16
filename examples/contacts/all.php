@@ -13,7 +13,7 @@ use Mailtrap\DTO\Request\Contact\ContactExportFilter;
 
 require __DIR__ . '/../../vendor/autoload.php';
 
-$accountId = $_ENV['MAILTRAP_ACCOUNT_ID'];
+$accountId = (int) $_ENV['MAILTRAP_ACCOUNT_ID'];
 $config = new Config($_ENV['MAILTRAP_API_KEY']); #your API token from here https://mailtrap.io/api-tokens
 $generalClient = new MailtrapGeneralClient($config);
 $contacts = $generalClient->contacts($accountId);
@@ -43,6 +43,25 @@ try {
     }
 } catch (Exception $e) {
     echo 'Subscription topics are left out: ',  $e->getMessage(), PHP_EOL;
+}
+
+/**
+ * Get all contacts that match the filters. All filters are optional: $listId, $segmentId,
+ * $status ('subscribed' or 'unsubscribed'), $email (case-insensitive substring match) and
+ * $perPage (contacts per request, max 50, default 25).
+ *
+ * getAllContacts() fetches the pages as the loop reaches them. For a single page, use
+ * getContacts() with the same filters and pass `pagination.next_token` as $token.
+ *
+ * GET https://mailtrap.io/api/accounts/{account_id}/contacts
+ */
+try {
+    $segmentId = 1; // Replace 1 with the actual segment ID
+    foreach ($contacts->getAllContacts(segmentId: $segmentId, status: 'subscribed') as $contact) {
+        echo $contact['email'], PHP_EOL;
+    }
+} catch (Exception $e) {
+    echo 'Caught exception: ',  $e->getMessage(), PHP_EOL;
 }
 
 /**

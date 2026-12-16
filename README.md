@@ -263,8 +263,9 @@ Inbound Email API:
 - Forward rule management CRUD – [`inbound/forward-rules.php`](examples/inbound/forward-rules.php)
 
 Contact management:
-- Contacts CRUD & listing – [`contacts/all.php`](examples/contacts/all.php)
+- Contacts CRUD & listing (filter by list, segment, status or email) – [`contacts/all.php`](examples/contacts/all.php)
 - Contact lists CRUD – [`contact-lists/all.php`](examples/contact-lists/all.php)
+- Contact segments CRUD & listing – [`contact-segments/all.php`](examples/contact-segments/all.php)
 - Custom fields CRUD – [`contact-fields/all.php`](examples/contact-fields/all.php)
 - Import/Export – (no example yet) ← add in future
 - Events – (no example yet) ← add in future
