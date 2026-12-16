@@ -1,3 +1,16 @@
+## [3.19.1] - 2026-12-16
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### Changes
+* fix(transport): respect Envelope recipients in MailtrapSdkTransport by @pcbeingused33 in https://github.com/mailtrap/mailtrap-php/pull/99
+
+## New Contributors
+* @pcbeingused33 made their first contribution in https://github.com/mailtrap/mailtrap-php/pull/99
+
+**Full Changelog**: https://github.com/mailtrap/mailtrap-php/compare/3.19.0...3.19.1
+
 ## [3.19.0] - 2026-12-07
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
