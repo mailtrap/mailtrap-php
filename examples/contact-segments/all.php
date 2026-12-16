@@ -10,7 +10,7 @@ use Mailtrap\MailtrapGeneralClient;
 
 require __DIR__ . '/../../vendor/autoload.php';
 
-$accountId = $_ENV['MAILTRAP_ACCOUNT_ID'];
+$accountId = (int) $_ENV['MAILTRAP_ACCOUNT_ID'];
 $config = new Config($_ENV['MAILTRAP_API_KEY']); // your API token from https://mailtrap.io/api-tokens
 $contacts = (new MailtrapGeneralClient($config))->contacts($accountId);
 
