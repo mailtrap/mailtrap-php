@@ -13,7 +13,7 @@ use Mailtrap\DTO\Request\Contact\ContactExportFilter;
 
 require __DIR__ . '/../../vendor/autoload.php';
 
-$accountId = $_ENV['MAILTRAP_ACCOUNT_ID'];
+$accountId = (int) $_ENV['MAILTRAP_ACCOUNT_ID'];
 $config = new Config($_ENV['MAILTRAP_API_KEY']); #your API token from here https://mailtrap.io/api-tokens
 $generalClient = new MailtrapGeneralClient($config);
 $contacts = $generalClient->contacts($accountId);
@@ -74,7 +74,6 @@ try {
 } catch (Exception $e) {
     echo 'Caught exception: ',  $e->getMessage(), PHP_EOL;
 }
-
 
 /**
  * Get contact
