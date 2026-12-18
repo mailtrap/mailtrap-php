@@ -94,9 +94,27 @@ abstract class AbstractApi
         );
     }
 
+    /**
+     * The host set on the config, otherwise this layer's host for the config's data region. A config without a region
+     * (a custom ConfigInterface implementation) stays in the global region; a region this layer has no host for is
+     * rejected rather than sent to the global one.
+     */
     protected function getHost(): string
     {
-        return $this->config->getHost() ?: static::REGION_HOSTS[$this->resolveRegion()];
+        $host = $this->config->getHost();
+        if ($host) {
+            return $host;
+        }
+
+        $region = $this->config instanceof RegionAwareConfigInterface
+            ? $this->config->getRegion()
+            : RegionAwareConfigInterface::REGION_GLOBAL;
+
+        return static::REGION_HOSTS[$region] ?? throw new InvalidArgumentException(sprintf(
+            '"region" must be one of "%s"; "%s" given',
+            implode('", "', array_keys(static::REGION_HOSTS)),
+            $region
+        ));
     }
 
     protected function handleResponse(ResponseInterface $response): ResponseInterface
@@ -123,27 +141,6 @@ abstract class AbstractApi
         }
 
         return $response;
-    }
-
-    /**
-     * The config's data region. A config without a region (a custom ConfigInterface implementation) stays in the
-     * global region; an unknown region is rejected rather than sent to the global one.
-     */
-    private function resolveRegion(): string
-    {
-        $region = $this->config instanceof RegionAwareConfigInterface
-            ? $this->config->getRegion()
-            : RegionAwareConfigInterface::REGION_GLOBAL;
-
-        if (!in_array($region, RegionAwareConfigInterface::REGIONS, true)) {
-            throw new InvalidArgumentException(sprintf(
-                '"region" must be one of "%s"; "%s" given',
-                implode('", "', RegionAwareConfigInterface::REGIONS),
-                $region
-            ));
-        }
-
-        return $region;
     }
 
     /**

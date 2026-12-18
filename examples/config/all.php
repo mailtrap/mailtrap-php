@@ -29,7 +29,7 @@ $config->setHttpClientBuilder(
 $config->setResponseThrowOnError(true);
 
 // Data region of your Mailtrap account: REGION_GLOBAL (by default) or REGION_EU.
-// An account registered in the EU data region works only with the EU hosts (eu.mailtrap.io).
+// An account registered in the EU data region works only with the EU hosts.
 $config->setRegion(RegionAwareConfigInterface::REGION_GLOBAL);
 
 

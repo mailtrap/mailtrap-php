@@ -95,6 +95,23 @@ class RegionHostTest extends MailtrapTestCase
         }
     }
 
+    public function testLayerWithoutHostForTheRegionIsRejected(): void
+    {
+        // A layer map that misses a region fails with a clear exception, not an undefined key and a TypeError
+        $config = (new Config(self::DEFAULT_API_KEY))
+            ->setHttpClientBuilder($this->getHttpClientBuilderMock())
+            ->setRegion(RegionAwareConfigInterface::REGION_EU);
+        $api = new class ($config) extends SendingEmails {
+            protected const REGION_HOSTS = [
+                RegionAwareConfigInterface::REGION_GLOBAL => AbstractApi::SENDMAIL_TRANSACTIONAL_HOST,
+            ];
+        };
+
+        $this->expectExceptionObject(new InvalidArgumentException('"region" must be one of "global"; "eu" given'));
+
+        $this->resolveHost($api);
+    }
+
     public function testUnsupportedRegionOfCustomConfigIsRejected(): void
     {
         // A custom config must not send an EU account's mail to the global region by returning an unexpected value

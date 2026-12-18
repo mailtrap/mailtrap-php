@@ -67,7 +67,7 @@ try {
 /**
  * Email Sending API (EU data region)
  *
- * An account registered in the EU data region works only with the EU hosts (eu.mailtrap.io).
+ * An account registered in the EU data region works only with the EU hosts.
  * Create the client with the region and an EU account API token, then send the same email as above: $euMailtrap->send($email).
  *
  * POST https://send.api.eu.mailtrap.io/api/send
@@ -131,7 +131,7 @@ try {
 /**
  * Email Sending WITH TEMPLATE (EU data region)
  *
- * An account registered in the EU data region works only with the EU hosts (eu.mailtrap.io).
+ * An account registered in the EU data region works only with the EU hosts.
  * Create the client with the region and an EU account API token, then send the same template email as above: $euMailtrap->send($email).
  */
 $euMailtrap = MailtrapClient::initSendingEmails(

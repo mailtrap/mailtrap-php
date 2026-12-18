@@ -67,7 +67,7 @@ try {
 /**
  * Email Bulk Sending API (EU data region)
  *
- * An account registered in the EU data region works only with the EU hosts (eu.mailtrap.io).
+ * An account registered in the EU data region works only with the EU hosts.
  * Create the client with the region and an EU account API token, then send the same email as above: $euBulkMailtrap->send($email).
  *
  * POST https://bulk.api.eu.mailtrap.io/api/send

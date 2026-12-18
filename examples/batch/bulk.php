@@ -48,7 +48,7 @@ try {
 /**
  * Email Batch Sending API (Bulk, EU data region)
  *
- * An account registered in the EU data region works only with the EU hosts (eu.mailtrap.io).
+ * An account registered in the EU data region works only with the EU hosts.
  * Create the client with the region and an EU account API token, then send the same batch as above: $euMailtrap->batchSend($recipientEmails, $baseEmail).
  */
 $euMailtrap = MailtrapClient::initSendingEmails(

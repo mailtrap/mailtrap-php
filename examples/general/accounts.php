@@ -27,7 +27,7 @@ try {
 /**
  * Get a list of your Mailtrap accounts (EU data region).
  *
- * An account registered in the EU data region works only with the EU hosts (eu.mailtrap.io).
+ * An account registered in the EU data region works only with the EU hosts.
  * Every API that takes a Config (general, sandbox management, inbound, domains, contacts...) needs the same setRegion().
  * Create the client with the region and an EU account API token, then call it as above: $euGeneralAccounts->getList().
  *
