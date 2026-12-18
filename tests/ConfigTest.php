@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Mailtrap\Tests;
 
 use Mailtrap\Config;
-use Mailtrap\Exception\InvalidArgumentException;
+use Mailtrap\Exception\UnsupportedRegionException;
 use Mailtrap\RegionAwareConfigInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -35,7 +35,7 @@ class ConfigTest extends MailtrapTestCase
     #[DataProvider('unsupportedRegionProvider')]
     public function testSetUnsupportedRegion(string $region): void
     {
-        $this->expectExceptionObject(new InvalidArgumentException(
+        $this->expectExceptionObject(new UnsupportedRegionException(
             sprintf('"region" must be one of "global", "eu"; "%s" given', $region)
         ));
 

@@ -12,7 +12,8 @@ use Mailtrap\Api\Sandbox\Project;
 use Mailtrap\Api\Sending\Emails as SendingEmails;
 use Mailtrap\Config;
 use Mailtrap\ConfigInterface;
-use Mailtrap\Exception\InvalidArgumentException;
+use Mailtrap\Exception\LogicException;
+use Mailtrap\Exception\UnsupportedRegionException;
 use Mailtrap\HttpClient\HttpClientBuilderInterface;
 use Mailtrap\RegionAwareConfigInterface;
 use Mailtrap\Tests\MailtrapTestCase;
@@ -97,7 +98,7 @@ class RegionHostTest extends MailtrapTestCase
 
     public function testLayerWithoutHostForTheRegionIsRejected(): void
     {
-        // A layer map that misses a region fails with a clear exception, not an undefined key and a TypeError
+        // A layer map that misses a region is a bug in the SDK: a clear LogicException, not an undefined key and a TypeError
         $config = (new Config(self::DEFAULT_API_KEY))
             ->setHttpClientBuilder($this->getHttpClientBuilderMock())
             ->setRegion(RegionAwareConfigInterface::REGION_EU);
@@ -107,7 +108,8 @@ class RegionHostTest extends MailtrapTestCase
             ];
         };
 
-        $this->expectExceptionObject(new InvalidArgumentException('"region" must be one of "global"; "eu" given'));
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('::REGION_HOSTS has no host for the "eu" region');
 
         $this->resolveHost($api);
     }
@@ -146,7 +148,7 @@ class RegionHostTest extends MailtrapTestCase
             }
         };
 
-        $this->expectExceptionObject(new InvalidArgumentException('"region" must be one of "global", "eu"; "EU" given'));
+        $this->expectExceptionObject(new UnsupportedRegionException('"region" must be one of "global", "eu"; "EU" given'));
 
         $this->resolveHost(new SendingEmails($config));
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Mailtrap;
 
-use Mailtrap\Exception\InvalidArgumentException;
+use Mailtrap\Exception\UnsupportedRegionException;
 use Mailtrap\HttpClient\HttpClientBuilder;
 use Mailtrap\HttpClient\HttpClientBuilderInterface;
 use Psr\Http\Client\ClientInterface;
@@ -65,11 +65,7 @@ class Config implements ConfigInterface, RegionAwareConfigInterface
     public function setRegion(string $region): self
     {
         if (!in_array($region, self::REGIONS, true)) {
-            throw new InvalidArgumentException(sprintf(
-                '"region" must be one of "%s"; "%s" given',
-                implode('", "', self::REGIONS),
-                $region
-            ));
+            throw UnsupportedRegionException::createFromRegion($region);
         }
 
         $this->region = $region;

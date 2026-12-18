@@ -9,6 +9,8 @@ use Mailtrap\Exception\HttpClientException;
 use Mailtrap\Exception\HttpException;
 use Mailtrap\Exception\HttpServerException;
 use Mailtrap\Exception\InvalidArgumentException;
+use Mailtrap\Exception\LogicException;
+use Mailtrap\Exception\UnsupportedRegionException;
 use Mailtrap\RegionAwareConfigInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -95,26 +97,11 @@ abstract class AbstractApi
     }
 
     /**
-     * The host set on the config, otherwise this layer's host for the config's data region. A config without a region
-     * (a custom ConfigInterface implementation) stays in the global region; a region this layer has no host for is
-     * rejected rather than sent to the global one.
+     * The host set on the config, otherwise this layer's host for the config's data region.
      */
     protected function getHost(): string
     {
-        $host = $this->config->getHost();
-        if ($host) {
-            return $host;
-        }
-
-        $region = $this->config instanceof RegionAwareConfigInterface
-            ? $this->config->getRegion()
-            : RegionAwareConfigInterface::REGION_GLOBAL;
-
-        return static::REGION_HOSTS[$region] ?? throw new InvalidArgumentException(sprintf(
-            '"region" must be one of "%s"; "%s" given',
-            implode('", "', array_keys(static::REGION_HOSTS)),
-            $region
-        ));
+        return $this->config->getHost() ?: $this->getRegionHost($this->resolveRegion());
     }
 
     protected function handleResponse(ResponseInterface $response): ResponseInterface
@@ -141,6 +128,39 @@ abstract class AbstractApi
         }
 
         return $response;
+    }
+
+    /**
+     * The config's data region. A config without a region (a custom ConfigInterface implementation) stays global.
+     *
+     * @throws UnsupportedRegionException when a custom RegionAwareConfigInterface returns an unknown region
+     */
+    private function resolveRegion(): string
+    {
+        if (!$this->config instanceof RegionAwareConfigInterface) {
+            return RegionAwareConfigInterface::REGION_GLOBAL;
+        }
+
+        $region = $this->config->getRegion();
+        if (!in_array($region, RegionAwareConfigInterface::REGIONS, true)) {
+            throw UnsupportedRegionException::createFromRegion($region);
+        }
+
+        return $region;
+    }
+
+    /**
+     * This layer's host for a supported region.
+     *
+     * @throws LogicException when the layer's REGION_HOSTS misses the region (a bug in the SDK, not bad input)
+     */
+    private function getRegionHost(string $region): string
+    {
+        if (!array_key_exists($region, static::REGION_HOSTS)) {
+            throw new LogicException(sprintf('%s::REGION_HOSTS has no host for the "%s" region', static::class, $region));
+        }
+
+        return static::REGION_HOSTS[$region];
     }
 
     /**
