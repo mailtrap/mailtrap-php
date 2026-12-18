@@ -1,3 +1,14 @@
+## [3.20.0] - 2026-12-18
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### Changes
+* Add EU data region support by @gaalferov in https://github.com/mailtrap/mailtrap-php/pull/101
+
+
+**Full Changelog**: https://github.com/mailtrap/mailtrap-php/compare/3.19.1...3.20.0
+
 ## [3.19.1] - 2026-12-16
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
