@@ -9,8 +9,11 @@ namespace Mailtrap;
  * region's hosts.
  *
  * Kept apart from ConfigInterface so that adding the region is not a breaking change for its own implementations.
- * In the next major release getRegion() moves to ConfigInterface, and this interface stays as a deprecated alias,
- * so code that uses its constants keeps working.
+ * In the next major release ConfigInterface is to extend this interface, so getRegion() becomes required for every
+ * config, and code that uses these constants keeps working.
+ *
+ * A custom config that implements only ConfigInterface (a wrapper around Config, for example) stays in the global
+ * region: implement this interface too to use the EU region.
  */
 interface RegionAwareConfigInterface
 {

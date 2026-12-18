@@ -110,7 +110,8 @@ final class MailtrapSdkTransportFactory extends AbstractTransportFactory
 
     /**
      * The host alone selects both the layer and the data region (global or EU). None of the hosts contains another,
-     * so a sandbox host can never resolve to a sending layer.
+     * so a sandbox host can never resolve to a sending layer. Matching is by substring, as it has always been for the
+     * global hosts: the host comes from the application's own DSN or MAILTRAP_HOST, which sit next to the API token.
      */
     private function determineLayerNameByHost(string $host): string
     {

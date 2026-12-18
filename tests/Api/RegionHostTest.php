@@ -96,6 +96,15 @@ class RegionHostTest extends MailtrapTestCase
         }
     }
 
+    public function testEuHostsMatchTheEuApiReference(): void
+    {
+        // The EU servers of the Mailtrap API reference (mailtrap-openapi specs-eu), written out so a typo shows up
+        $this->assertSame('eu.mailtrap.io', AbstractApi::DEFAULT_HOST_EU);
+        $this->assertSame('send.api.eu.mailtrap.io', AbstractApi::SENDMAIL_TRANSACTIONAL_HOST_EU);
+        $this->assertSame('bulk.api.eu.mailtrap.io', AbstractApi::SENDMAIL_BULK_HOST_EU);
+        $this->assertSame('sandbox.api.eu.mailtrap.io', AbstractApi::SENDMAIL_SANDBOX_HOST_EU);
+    }
+
     public function testLayerWithoutHostForTheRegionIsRejected(): void
     {
         // A layer map that misses a region is a bug in the SDK: a clear LogicException, not an undefined key and a TypeError
