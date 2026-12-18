@@ -3,6 +3,7 @@
 use Mailtrap\Helper\ResponseHelper;
 use Mailtrap\MailtrapClient;
 use Mailtrap\Mime\MailtrapEmail;
+use Mailtrap\RegionAwareConfigInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\Header\UnstructuredHeader;
@@ -64,6 +65,20 @@ try {
 
 
 /**
+ * Email Sending API (EU data region)
+ *
+ * An account registered in the EU data region works only with the EU hosts.
+ * Create the client with the region and an EU account API token, then send the same email as above: $euMailtrap->send($email).
+ *
+ * POST https://send.api.eu.mailtrap.io/api/send
+ */
+$euMailtrap = MailtrapClient::initSendingEmails(
+    apiKey: $_ENV['MAILTRAP_API_KEY'], #your API token from here https://eu.mailtrap.io/settings/api-tokens
+    region: RegionAwareConfigInterface::REGION_EU, # EU data region account
+);
+
+
+/**
  * Email Sending WITH TEMPLATE
  *
  * WARNING! If template is provided then subject, text, html, category  and other params are forbidden.
@@ -111,4 +126,16 @@ try {
 } catch (Exception $e) {
     echo 'Caught exception: ',  $e->getMessage(), "\n";
 }
+
+
+/**
+ * Email Sending WITH TEMPLATE (EU data region)
+ *
+ * An account registered in the EU data region works only with the EU hosts.
+ * Create the client with the region and an EU account API token, then send the same template email as above: $euMailtrap->send($email).
+ */
+$euMailtrap = MailtrapClient::initSendingEmails(
+    apiKey: $_ENV['MAILTRAP_API_KEY'], #your API token from here https://eu.mailtrap.io/settings/api-tokens
+    region: RegionAwareConfigInterface::REGION_EU, # EU data region account
+);
 

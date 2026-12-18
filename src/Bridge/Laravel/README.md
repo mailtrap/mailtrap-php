@@ -76,6 +76,26 @@ Before starting, run the clear configuration cache command to set up new variabl
 php artisan config:clear
 ```
 
+### EU data region
+An account registered in Mailtrap's EU data region works only with the EU hosts: its API token is rejected by the global hosts, and a global token is rejected by the EU ones. For the mail transport, set the EU host in `MAILTRAP_HOST`; there are no other variables to add.
+```bash
+MAIL_MAILER="mailtrap-sdk"
+
+MAILTRAP_HOST="send.api.eu.mailtrap.io"
+MAILTRAP_API_KEY="YOUR_API_KEY_HERE"
+```
+For bulk sending use `MAILTRAP_HOST="bulk.api.eu.mailtrap.io"`. For the sandbox:
+```bash
+MAIL_MAILER="mailtrap-sdk"
+
+MAILTRAP_HOST="sandbox.api.eu.mailtrap.io"
+MAILTRAP_API_KEY="YOUR_API_KEY_HERE"
+MAILTRAP_SANDBOX_ID=1000001
+```
+Run `php artisan config:clear` after changing these variables, otherwise a cached config keeps the global host.
+
+The template and batch examples below call the SDK client directly, not through `MAILTRAP_HOST`: for an EU account pass `region: RegionAwareConfigInterface::REGION_EU` to `MailtrapClient::initSendingEmails()` there (with `use Mailtrap\RegionAwareConfigInterface;`). More in the [EU data region](../../../README.md#eu-data-region) section of the main README.
+
 ### Send you first email
 Firstly you need to generate `Mailable` class. More info [here](https://laravel.com/docs/10.x/mail#generating-mailables)
 ```bash

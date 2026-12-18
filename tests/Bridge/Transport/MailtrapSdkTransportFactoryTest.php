@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Mailtrap\Tests\Bridge\Transport;
 
+use Closure;
 use Mailtrap\Api\AbstractApi;
+use Mailtrap\Api\BulkSending\Emails as BulkSendingEmails;
+use Mailtrap\Api\Sandbox\Emails as SandboxEmails;
+use Mailtrap\Api\Sending\Emails as SendingEmails;
+use Mailtrap\Api\EmailsSendApiInterface;
 use Mailtrap\Bridge\Transport\MailtrapSdkTransport;
 use Mailtrap\Bridge\Transport\MailtrapSdkTransportFactory;
 use Mailtrap\Config;
@@ -13,6 +18,7 @@ use Mailtrap\Exception\RuntimeException;
 use Mailtrap\MailtrapClient;
 use Mailtrap\Tests\AssertsDeprecationsTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionClassConstant;
 use Symfony\Component\HttpClient\Psr18Client;
 use Symfony\Component\Mailer\Transport\Dsn;
 use Symfony\Component\Mailer\Transport\TransportFactoryInterface;
@@ -87,9 +93,43 @@ class MailtrapSdkTransportFactoryTest extends TransportFactoryTestCase
                 static fn (MailtrapClient $client) => $client->bulkSending()->emails()
             ),
         ];
+
+        // EU data region
+        yield [
+            new Dsn('mailtrap+sdk', AbstractApi::SENDMAIL_TRANSACTIONAL_HOST_EU, self::USER),
+            static fn (self $test) => $test->createTransport(
+                AbstractApi::SENDMAIL_TRANSACTIONAL_HOST_EU,
+                static fn (MailtrapClient $client) => $client->sending()->emails()
+            ),
+        ];
+
+        yield [
+            new Dsn('mailtrap+sdk', AbstractApi::SENDMAIL_BULK_HOST_EU, self::USER),
+            static fn (self $test) => $test->createTransport(
+                AbstractApi::SENDMAIL_BULK_HOST_EU,
+                static fn (MailtrapClient $client) => $client->bulkSending()->emails()
+            ),
+        ];
+
+        yield [
+            new Dsn('mailtrap+sdk', AbstractApi::SENDMAIL_SANDBOX_HOST_EU, self::USER, null, null, ['sandboxId' => $sandboxId]),
+            static fn (self $test) => $test->createTransport(
+                AbstractApi::SENDMAIL_SANDBOX_HOST_EU,
+                static fn (MailtrapClient $client) => $client->sandbox()->emails($sandboxId)
+            ),
+        ];
+
+        // Laravel passes MAILTRAP_HOST to the DSN as it is, a scheme included
+        yield [
+            new Dsn('mailtrap+sdk', 'https://' . AbstractApi::SENDMAIL_TRANSACTIONAL_HOST_EU, self::USER),
+            static fn (self $test) => $test->createTransport(
+                'https://' . AbstractApi::SENDMAIL_TRANSACTIONAL_HOST_EU,
+                static fn (MailtrapClient $client) => $client->sending()->emails()
+            ),
+        ];
     }
 
-    private function createTransport(string $host, \Closure $emailsApi): MailtrapSdkTransport
+    private function createTransport(string $host, Closure $emailsApi): MailtrapSdkTransport
     {
         $config = (new Config(self::USER))
             ->setHttpClient(new Psr18Client($this->getClient()))
@@ -183,6 +223,77 @@ class MailtrapSdkTransportFactoryTest extends TransportFactoryTestCase
         $this->getFactory()->create(new Dsn('mailtrap+sdk', AbstractApi::SENDMAIL_SANDBOX_HOST, self::USER, null, null, $options));
     }
 
+    /**
+     * Every region's sending host of each layer selects that layer, so a region added to the layers'
+     * REGION_HOSTS but not to the factory's host map fails here. The layers are listed by hand: the transport
+     * supports exactly these three.
+     *
+     * @dataProvider regionSendingHostsProvider
+     */
+    #[DataProvider('regionSendingHostsProvider')]
+    public function testEveryRegionSendingHostSelectsItsLayer(string $host, Closure $emailsApi, array $options): void
+    {
+        $this->assertEquals(
+            $this->createTransport($host, $emailsApi),
+            $this->getFactory()->create(new Dsn('mailtrap+sdk', $host, self::USER, null, null, $options))
+        );
+    }
+
+    public static function regionSendingHostsProvider(): iterable
+    {
+        $sandboxId = 1234;
+        $layers = [
+            SendingEmails::class => [static fn (MailtrapClient $client) => $client->sending()->emails(), []],
+            BulkSendingEmails::class => [static fn (MailtrapClient $client) => $client->bulkSending()->emails(), []],
+            SandboxEmails::class => [
+                static fn (MailtrapClient $client) => $client->sandbox()->emails($sandboxId),
+                ['sandboxId' => $sandboxId],
+            ],
+        ];
+
+        foreach ($layers as $emailsClass => [$emailsApi, $options]) {
+            foreach ((new ReflectionClassConstant($emailsClass, 'REGION_HOSTS'))->getValue() as $region => $host) {
+                yield sprintf('%s, %s region', $emailsClass, $region) => [$host, $emailsApi, $options];
+            }
+        }
+    }
+
+    /**
+     * The factory picks the layer by a case-insensitive substring match, which is only safe while no sending host
+     * contains another one (a sandbox host must never resolve to a sending layer).
+     */
+    public function testNoSendingHostContainsAnother(): void
+    {
+        $sendingLayers = array_filter(
+            self::apiLayerClasses(),
+            static fn (string $apiClass): bool => is_subclass_of($apiClass, EmailsSendApiInterface::class)
+        );
+        $hosts = array_merge(...array_map(
+            static fn (string $emailsClass): array => array_values(
+                (new ReflectionClassConstant($emailsClass, 'REGION_HOSTS'))->getValue()
+            ),
+            array_values($sendingLayers)
+        ));
+
+        foreach ($hosts as $host) {
+            foreach ($hosts as $otherHost) {
+                if ($host !== $otherHost) {
+                    $this->assertFalse(stripos($host, $otherHost), sprintf('"%s" contains "%s"', $host, $otherHost));
+                }
+            }
+        }
+    }
+
+    public function testEuSandboxWithoutSandboxIdOption(): void
+    {
+        // The example keeps an EU account on its EU host
+        $this->expectExceptionObject(new RuntimeException(
+            'You cannot send an email to a sandbox with an empty "sandboxId" parameter. Example -> "MAILER_DSN=mailtrap+sdk://APIKEY@sandbox.api.eu.mailtrap.io?sandboxId=1234"'
+        ));
+
+        $this->getFactory()->create(new Dsn('mailtrap+sdk', AbstractApi::SENDMAIL_SANDBOX_HOST_EU, self::USER));
+    }
+
     public static function withoutSandboxIdOptionsProvider(): iterable
     {
         yield 'no options' => [[]];
@@ -206,5 +317,7 @@ class MailtrapSdkTransportFactoryTest extends TransportFactoryTestCase
     {
         yield [new Dsn('mailtrap+sdk', 'invalid_url.api.mailtrap.io', self::USER)];
         yield [new Dsn('mailtrap+sdk', 'mailtrap.io', self::USER)];
+        yield [new Dsn('mailtrap+sdk', AbstractApi::DEFAULT_HOST_EU, self::USER)];
+        yield [new Dsn('mailtrap+sdk', 'api.eu.mailtrap.io', self::USER)];
     }
 }

@@ -52,6 +52,20 @@ MAILER_DSN=mailtrap+sdk://YOUR_API_KEY_HERE@sandbox.api.mailtrap.io?sandboxId=10
 ```
 The deprecated `inboxId` option still works.
 
+### EU data region
+An account registered in Mailtrap's EU data region works only with the EU hosts: its API token is rejected by the global hosts, and a global token is rejected by the EU ones. For the mailer transport, put the EU host in the DSN:
+```bash
+# Sending
+MAILER_DSN=mailtrap+sdk://YOUR_API_KEY_HERE@send.api.eu.mailtrap.io
+# Bulk Sending
+MAILER_DSN=mailtrap+sdk://YOUR_API_KEY_HERE@bulk.api.eu.mailtrap.io
+# Sandbox
+MAILER_DSN=mailtrap+sdk://YOUR_API_KEY_HERE@sandbox.api.eu.mailtrap.io?sandboxId=1000001
+```
+`default` always means the global `send.api.mailtrap.io` host, so an EU account writes the full EU host.
+
+The template and batch examples below call the SDK client directly, not through the DSN: for an EU account pass `region: RegionAwareConfigInterface::REGION_EU` to `MailtrapClient::initSendingEmails()` there (with `use Mailtrap\RegionAwareConfigInterface;`). More in the [EU data region](../../../README.md#eu-data-region) section of the main README.
+
 ### Send your first email
 
 #### CLI command (the mailer:test command was introduced only in Symfony 6.2)

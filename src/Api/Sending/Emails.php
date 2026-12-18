@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mailtrap\Api\Sending;
 
 use Mailtrap\Api\AbstractEmails;
+use Mailtrap\RegionAwareConfigInterface;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\Mime\Email;
 
@@ -13,6 +14,14 @@ use Symfony\Component\Mime\Email;
  */
 class Emails extends AbstractEmails implements SendingInterface
 {
+    /**
+     * @internal
+     */
+    protected const REGION_HOSTS = [
+        RegionAwareConfigInterface::REGION_GLOBAL => self::SENDMAIL_TRANSACTIONAL_HOST,
+        RegionAwareConfigInterface::REGION_EU => self::SENDMAIL_TRANSACTIONAL_HOST_EU,
+    ];
+
     public function send(Email $email): ResponseInterface
     {
         return $this->handleResponse(
@@ -29,10 +38,5 @@ class Emails extends AbstractEmails implements SendingInterface
                 $this->getBatchBody($recipientEmails, $baseEmail),
             )
         );
-    }
-
-    protected function getHost(): string
-    {
-        return $this->config->getHost() ?: self::SENDMAIL_TRANSACTIONAL_HOST;
     }
 }

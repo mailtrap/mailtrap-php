@@ -3,6 +3,7 @@
 use Mailtrap\Config;
 use Mailtrap\Helper\ResponseHelper;
 use Mailtrap\MailtrapGeneralClient;
+use Mailtrap\RegionAwareConfigInterface;
 
 require __DIR__ . '/../../vendor/autoload.php';
 
@@ -21,3 +22,17 @@ try {
 } catch (Exception $e) {
     echo 'Caught exception: ',  $e->getMessage(), "\n";
 }
+
+
+/**
+ * Get a list of your Mailtrap accounts (EU data region).
+ *
+ * An account registered in the EU data region works only with the EU hosts.
+ * Every API that takes a Config (general, sandbox management, inbound, domains, contacts...) needs the same setRegion().
+ * Create the client with the region and an EU account API token, then call it as above: $euGeneralAccounts->getList().
+ *
+ * GET https://eu.mailtrap.io/api/accounts
+ */
+$euConfig = (new Config($_ENV['MAILTRAP_API_KEY'])) #your API token from here https://eu.mailtrap.io/settings/api-tokens
+    ->setRegion(RegionAwareConfigInterface::REGION_EU);
+$euGeneralAccounts = (new MailtrapGeneralClient($euConfig))->accounts();

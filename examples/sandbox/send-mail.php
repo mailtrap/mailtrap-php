@@ -3,6 +3,7 @@
 use Mailtrap\Helper\ResponseHelper;
 use Mailtrap\MailtrapClient;
 use Mailtrap\Mime\MailtrapEmail;
+use Mailtrap\RegionAwareConfigInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Header\UnstructuredHeader;
 
@@ -35,3 +36,19 @@ try {
 } catch (Exception $e) {
     echo 'Caught exception: ',  $e->getMessage(), "\n";
 }
+
+
+/**
+ * Email Sandbox API (EU data region)
+ *
+ * An account registered in the EU data region works only with the EU hosts.
+ * Create the client with the region and an EU account API token, then send the same email as above: $euMailtrap->send($email).
+ *
+ * POST https://sandbox.api.eu.mailtrap.io/api/send/{inbox_id}
+ */
+$euMailtrap = MailtrapClient::initSendingEmails(
+    apiKey: $_ENV['MAILTRAP_API_KEY'], #your API token from here https://eu.mailtrap.io/settings/api-tokens
+    isSandbox: true, # Sandbox sending (@see https://help.mailtrap.io/article/109-getting-started-with-mailtrap-email-testing)
+    sandboxId: $_ENV['MAILTRAP_SANDBOX_ID'], # required param for sandbox sending
+    region: RegionAwareConfigInterface::REGION_EU, # EU data region account
+);

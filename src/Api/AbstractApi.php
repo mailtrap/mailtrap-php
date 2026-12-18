@@ -9,6 +9,9 @@ use Mailtrap\Exception\HttpClientException;
 use Mailtrap\Exception\HttpException;
 use Mailtrap\Exception\HttpServerException;
 use Mailtrap\Exception\InvalidArgumentException;
+use Mailtrap\Exception\LogicException;
+use Mailtrap\Exception\UnsupportedRegionException;
+use Mailtrap\RegionAwareConfigInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\ResponseInterface;
 
@@ -21,6 +24,23 @@ abstract class AbstractApi
     public const SENDMAIL_TRANSACTIONAL_HOST = 'send.api.mailtrap.io';
     public const SENDMAIL_SANDBOX_HOST = 'sandbox.api.mailtrap.io';
     public const SENDMAIL_BULK_HOST = 'bulk.api.mailtrap.io';
+
+    // EU data region (RegionAwareConfigInterface::REGION_EU)
+    public const DEFAULT_HOST_EU = 'eu.mailtrap.io';
+    public const SENDMAIL_TRANSACTIONAL_HOST_EU = 'send.api.eu.mailtrap.io';
+    public const SENDMAIL_SANDBOX_HOST_EU = 'sandbox.api.eu.mailtrap.io';
+    public const SENDMAIL_BULK_HOST_EU = 'bulk.api.eu.mailtrap.io';
+
+    /**
+     * The host of each data region, used when the config sets no host. An API layer with its own hosts
+     * (e.g. sending) overrides it with a host for every RegionAwareConfigInterface::REGIONS value.
+     *
+     * @internal
+     */
+    protected const REGION_HOSTS = [
+        RegionAwareConfigInterface::REGION_GLOBAL => self::DEFAULT_HOST,
+        RegionAwareConfigInterface::REGION_EU => self::DEFAULT_HOST_EU,
+    ];
 
     protected ConfigInterface $config;
     protected ClientInterface $httpClient;
@@ -76,9 +96,12 @@ abstract class AbstractApi
         );
     }
 
+    /**
+     * The host set on the config, otherwise this layer's host for the config's data region.
+     */
     protected function getHost(): string
     {
-        return $this->config->getHost() ?: self::DEFAULT_HOST;
+        return $this->config->getHost() ?: $this->getRegionHost($this->resolveRegion());
     }
 
     protected function handleResponse(ResponseInterface $response): ResponseInterface
@@ -105,6 +128,39 @@ abstract class AbstractApi
         }
 
         return $response;
+    }
+
+    /**
+     * The config's data region. A config without a region (a custom ConfigInterface implementation) stays global.
+     *
+     * @throws UnsupportedRegionException when a custom RegionAwareConfigInterface returns an unknown region
+     */
+    private function resolveRegion(): string
+    {
+        if (!$this->config instanceof RegionAwareConfigInterface) {
+            return RegionAwareConfigInterface::REGION_GLOBAL;
+        }
+
+        $region = $this->config->getRegion();
+        if (!in_array($region, RegionAwareConfigInterface::REGIONS, true)) {
+            throw UnsupportedRegionException::createFromRegion($region);
+        }
+
+        return $region;
+    }
+
+    /**
+     * This layer's host for a supported region.
+     *
+     * @throws LogicException when the layer's REGION_HOSTS misses the region (a bug in the SDK, not bad input)
+     */
+    private function getRegionHost(string $region): string
+    {
+        if (!array_key_exists($region, static::REGION_HOSTS)) {
+            throw new LogicException(sprintf('%s::REGION_HOSTS has no host for the "%s" region', static::class, $region));
+        }
+
+        return static::REGION_HOSTS[$region];
     }
 
     /**

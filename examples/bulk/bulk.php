@@ -3,6 +3,7 @@
 use Mailtrap\Helper\ResponseHelper;
 use Mailtrap\MailtrapClient;
 use Mailtrap\Mime\MailtrapEmail;
+use Mailtrap\RegionAwareConfigInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\Header\UnstructuredHeader;
@@ -61,3 +62,18 @@ try {
 } catch (Exception $e) {
     echo 'Caught exception: ',  $e->getMessage(), "\n";
 }
+
+
+/**
+ * Email Bulk Sending API (EU data region)
+ *
+ * An account registered in the EU data region works only with the EU hosts.
+ * Create the client with the region and an EU account API token, then send the same email as above: $euBulkMailtrap->send($email).
+ *
+ * POST https://bulk.api.eu.mailtrap.io/api/send
+ */
+$euBulkMailtrap = MailtrapClient::initSendingEmails(
+    apiKey: $_ENV['MAILTRAP_API_KEY'], #your API token from here https://eu.mailtrap.io/settings/api-tokens
+    isBulk: true, # Bulk sending (@see https://help.mailtrap.io/article/113-sending-streams)
+    region: RegionAwareConfigInterface::REGION_EU, # EU data region account
+);
