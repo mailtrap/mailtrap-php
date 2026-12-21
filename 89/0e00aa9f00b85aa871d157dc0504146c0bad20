@@ -1,0 +1,19 @@
+tests/Api/General/ContactTest.php
+  s_94a896c907cacc::t_b2a095c20c3316 706,728
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "890e00aa9f00b85aa871d157dc0504146c0bad20",
+  "prompts": {},
+  "sessions": {
+    "s_94a896c907cacc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9ee9e1cc-0a9d-4d3b-b69b-24f66ae2bd85",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Alex Shchyhol <oleksandr.shchyhol@railsware.com>"
+    }
+  }
+}
