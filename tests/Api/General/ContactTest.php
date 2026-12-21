@@ -703,7 +703,7 @@ class ContactTest extends MailtrapTestCase
     public function testGetAllContactsWalksEveryPage(): void
     {
         $path = AbstractApi::DEFAULT_HOST . '/api/accounts/' . self::FAKE_ACCOUNT_ID . '/contacts';
-        $filters = ['segment_id' => 12, 'status' => 'subscribed', 'per_page' => 50];
+        $filters = ['list_id' => 3, 'segment_id' => 12, 'status' => 'subscribed', 'email' => 'acme', 'per_page' => 50];
         // expected query, contact on the page, next_token
         $pages = [
             [$filters, 'first@example.com', 'cursor-2'],
@@ -725,7 +725,7 @@ class ContactTest extends MailtrapTestCase
             });
 
         $contacts = iterator_to_array(
-            $this->contact->getAllContacts(segmentId: 12, status: 'subscribed', perPage: 50)
+            $this->contact->getAllContacts(listId: 3, segmentId: 12, status: 'subscribed', email: 'acme', perPage: 50)
         );
 
         $this->assertSame(
