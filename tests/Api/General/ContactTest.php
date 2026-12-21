@@ -410,6 +410,39 @@ class ContactTest extends MailtrapTestCase
         );
     }
 
+    public function testCreateContactSegmentSendsListsWithKeyGapsAsLists(): void
+    {
+        $request = $this->sendThroughHttpClient(
+            fn (Contact $contact) => $contact->createContactSegment(
+                new CreateContactSegment(name: 'Gaps', conditions: $this->getContactSegmentConditionsWithKeyGaps())
+            )
+        );
+
+        $this->assertSame(
+            '{"name":"Gaps","conditions":' . $this->getContactSegmentConditionsWithKeyGapsJson() . '}',
+            (string) $request->getBody()
+        );
+    }
+
+    public function testCreateContactSegmentLeavesConditionsWithoutGroupsAsGiven(): void
+    {
+        // a condition has string keys, so a list of conditions without groups goes out unchanged,
+        // and the API's error still says that the group level is missing
+        $request = $this->sendThroughHttpClient(
+            fn (Contact $contact) => $contact->createContactSegment(
+                new CreateContactSegment(
+                    name: 'No groups',
+                    conditions: [['name' => 'email', 'operator' => 'ends_with', 'value' => '@acme.com']]
+                )
+            )
+        );
+
+        $this->assertSame(
+            '{"name":"No groups","conditions":[{"name":"email","operator":"ends_with","value":"@acme.com"}]}',
+            (string) $request->getBody()
+        );
+    }
+
     public function testCreateContactSegmentWithInvalidConditions(): void
     {
         $this->contact->expects($this->once())
@@ -502,6 +535,21 @@ class ContactTest extends MailtrapTestCase
 
         $this->assertSame('PATCH', $request->getMethod());
         $this->assertSame('{"conditions":[]}', (string) $request->getBody());
+    }
+
+    public function testUpdateContactSegmentSendsListsWithKeyGapsAsLists(): void
+    {
+        $request = $this->sendThroughHttpClient(
+            fn (Contact $contact) => $contact->updateContactSegment(
+                self::FAKE_SEGMENT_ID,
+                new UpdateContactSegment(conditions: $this->getContactSegmentConditionsWithKeyGaps())
+            )
+        );
+
+        $this->assertSame(
+            '{"conditions":' . $this->getContactSegmentConditionsWithKeyGapsJson() . '}',
+            (string) $request->getBody()
+        );
     }
 
     public function testUpdateContactSegmentRejectsEmptyPayload(): void
@@ -2025,6 +2073,33 @@ class ContactTest extends MailtrapTestCase
                 ],
             ],
         ];
+    }
+
+    /**
+     * Conditions with the gaps in their keys that array_filter(), array_unique() and unset() leave:
+     * in the groups, in the conditions of a group, and in a condition's value.
+     */
+    private function getContactSegmentConditionsWithKeyGaps(): array
+    {
+        $conditions = [
+            [['name' => 'email', 'operator' => 'ends_with', 'value' => '@old.com']],
+            [
+                ['name' => 'email', 'operator' => 'ends_with', 'value' => '@old.com'],
+                ['name' => 'email', 'operator' => 'ends_with', 'value' => '@acme.com'],
+                ['name' => 'list_ids', 'operator' => 'equal', 'value' => array_unique([5, 5, 7])],
+            ],
+        ];
+        unset($conditions[0], $conditions[1][0]);
+
+        return $conditions;
+    }
+
+    private function getContactSegmentConditionsWithKeyGapsJson(): string
+    {
+        return '[['
+            . '{"name":"email","operator":"ends_with","value":"@acme.com"},'
+            . '{"name":"list_ids","operator":"equal","value":[5,7]}'
+            . ']]';
     }
 
     private function getExpectedContactSegmentsPagination(): array

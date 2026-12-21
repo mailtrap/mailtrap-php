@@ -18,7 +18,8 @@ final class CreateContactSegment implements RequestInterface
      * @param array<int, array<int, array<string, mixed>>>|null $conditions Groups of conditions; each condition
      *        is an array with `name`, `operator` and `value`. A contact matches when it matches every condition
      *        of at least one group. The Contact Segments section of the API docs lists the names, operators and
-     *        values. Null leaves them out: the segment has no conditions until an update adds them
+     *        values. Null leaves them out: the segment has no conditions until an update adds them. Gaps in
+     *        the keys of a list, as array_filter() or unset() leave them, are closed before sending
      */
     public function __construct(
         private string $name,
@@ -52,7 +53,7 @@ final class CreateContactSegment implements RequestInterface
         return array_filter(
             [
                 'name' => $this->getName(),
-                'conditions' => $this->getConditions(),
+                'conditions' => ContactSegmentConditions::toLists($this->getConditions()),
             ],
             fn($value) => $value !== null
         );

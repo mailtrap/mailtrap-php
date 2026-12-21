@@ -52,7 +52,7 @@ final class UpdateContactSegment implements RequestInterface
         $payload = array_filter(
             [
                 'name' => $this->getName(),
-                'conditions' => $this->getConditions(),
+                'conditions' => ContactSegmentConditions::toLists($this->getConditions()),
             ],
             fn($value) => $value !== null
         );
