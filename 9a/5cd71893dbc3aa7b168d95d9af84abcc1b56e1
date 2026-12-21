@@ -1,0 +1,16 @@
+examples/contact-segments/all.php
+  h_68ae9308e52348 13
+examples/contacts/all.php
+  h_68ae9308e52348 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9a5cd71893dbc3aa7b168d95d9af84abcc1b56e1",
+  "prompts": {},
+  "humans": {
+    "h_68ae9308e52348": {
+      "author": "Alex Shchyhol <oleksandr.shchyhol@railsware.com>"
+    }
+  }
+}
