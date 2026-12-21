@@ -53,6 +53,10 @@ try {
  * getAllContacts() fetches the pages as the loop reaches them. For a single page, use
  * getContacts() with the same filters and pass `pagination.next_token` as $token.
  *
+ * The Contacts API allows 200 requests per minute per account. Past 200 pages (5,000 contacts
+ * by default) the loop can get a 429 and stop. For lists that large, walk the pages with
+ * getContacts() and keep the token, or set a client that retries a 429 with Config::setHttpClient().
+ *
  * GET https://mailtrap.io/api/accounts/{account_id}/contacts
  */
 try {

@@ -221,6 +221,12 @@ class Contact extends AbstractApi implements GeneralInterface
      * Errors are thrown while looping, even with throw-on-error turned off.
      * Use getContacts() to get a single page.
      *
+     * The Contacts API allows 200 requests per minute per account, shared by all its endpoints.
+     * A loop over more than 200 pages (5,000 contacts by default, 10,000 with `perPage: 50`) can
+     * get a 429. That ends the loop, and a new call starts again from the first page. For lists
+     * that large, use getContacts() and keep the token, so you can continue from the failed page,
+     * or pass Config::setHttpClient() a client that retries a 429 for up to a minute.
+     *
      * @param int|null    $listId    Only contacts that belong to this contact list
      * @param int|null    $segmentId Only contacts that match this contact segment, unsubscribed ones included
      * @param string|null $status    Only contacts with this status: `subscribed` or `unsubscribed`
