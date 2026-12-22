@@ -101,6 +101,7 @@ trait EmailPayloadTrait
     private function getAttachments(Email $email): array
     {
         $attachments = [];
+        $html = (string) $email->getHtmlBody();
         foreach ($email->getAttachments() as $attachment) {
             $headers = $attachment->getPreparedHeaders();
             $filename = $headers->getHeaderParameter('Content-Disposition', 'filename');
@@ -114,7 +115,11 @@ trait EmailPayloadTrait
             ];
 
             if ('inline' === $disposition) {
-                $att['content_id'] = $filename;
+                // rendering the MIME body assigns a Content-ID, even when the HTML refers to the filename
+                $useContentId = $attachment->hasContentId()
+                    && (str_contains($html, 'cid:' . $attachment->getContentId()) || !str_contains($html, 'cid:' . $filename));
+
+                $att['content_id'] = $useContentId ? $attachment->getContentId() : $filename;
             }
 
             $attachments[] = $att;
