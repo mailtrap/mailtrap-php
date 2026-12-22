@@ -198,6 +198,7 @@ abstract class AbstractApi
      */
     private function normalizeArrayParams(array $parameters): string
     {
-        return preg_replace('/%5B\d+%5D/imU', '%5B%5D', http_build_query($parameters, '', '&'));
+        // The lookahead limits the replacement to parameter names, values can contain bracketed numbers too
+        return preg_replace('/%5B\d+%5D(?=[^=&]*=)/imU', '%5B%5D', http_build_query($parameters, '', '&'));
     }
 }
