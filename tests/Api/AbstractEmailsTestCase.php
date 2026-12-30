@@ -21,6 +21,7 @@ use Nyholm\Psr7\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\Part\DataPart;
 
 /**
  * Class AbstractEmailsTestCase
@@ -305,6 +306,34 @@ abstract class AbstractEmailsTestCase extends MailtrapTestCase
         $this->assertCount(2, $responseData);
         $this->assertArrayHasKey('success', $responseData);
         $this->assertArrayHasKey('message_ids', $responseData);
+    }
+
+    public function testInlineAttachmentContentId(): void
+    {
+        $email = (new Email())->from(new Address('foo@example.com'))->to(new Address('bar@example.com'));
+
+        $generated = (new DataPart('fake_body', 'logo.png', 'image/png'))->asInline();
+        $email->addPart($generated);
+        $email->embed('fake_body', 'footer.png', 'image/png');
+        $email->html('<img src="cid:' . $generated->getContentId() . '"><img src="cid:footer.png">');
+
+        $payload = (new \ReflectionMethod(Emails::class, 'getPayload'))->invoke($this->email, $email);
+
+        $this->assertSame($generated->getContentId(), $payload['attachments'][0]['content_id']);
+        $this->assertSame('footer.png', $payload['attachments'][1]['content_id']);
+    }
+
+    public function testInlineAttachmentKeepsFilenameReferenceAfterBodyWasRendered(): void
+    {
+        $email = (new Email())->from(new Address('foo@example.com'))->to(new Address('bar@example.com'))
+            ->html('<img src="cid:logo">')
+            ->embed('fake_body', 'logo', 'image/png');
+        // rendering the MIME body (e.g. a failover from SMTP) assigns a Content-ID to the part
+        $email->getBody();
+
+        $payload = (new \ReflectionMethod(Emails::class, 'getPayload'))->invoke($this->email, $email);
+
+        $this->assertSame('logo', $payload['attachments'][0]['content_id']);
     }
 
     public function testAttachments(): void
