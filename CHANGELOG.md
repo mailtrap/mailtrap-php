@@ -1,3 +1,14 @@
+## [3.21.0] - 2026-12-30
+
+<!-- Release notes generated using configuration in .github/release.yml at main -->
+
+## What's Changed
+### Changes
+* Add contact segments and the contacts list to the Contacts API by @oshchyhol in https://github.com/mailtrap/mailtrap-php/pull/100
+
+
+**Full Changelog**: https://github.com/mailtrap/mailtrap-php/compare/3.20.0...3.21.0
+
 ## [3.20.0] - 2026-12-18
 
 <!-- Release notes generated using configuration in .github/release.yml at main -->
