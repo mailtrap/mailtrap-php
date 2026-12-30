@@ -56,6 +56,25 @@ class AbstractApiTest extends MailtrapTestCase
         );
     }
 
+    /**
+     * Only the indices in parameter names are dropped, bracketed numbers inside a value are sent as is.
+     */
+    public function testNormalizeArrayParamsKeepsBracketedNumbersInValues(): void
+    {
+        $params = [
+            'search' => 'order[7]',
+            'filters' => [
+                'subject' => ['operator' => 'ci_equal', 'value' => ['[4821] Your invoice', 'items[0]']],
+            ],
+        ];
+
+        $this->assertSame(
+            'search=order[7]&filters[subject][operator]=ci_equal'
+            . '&filters[subject][value][]=[4821] Your invoice&filters[subject][value][]=items[0]',
+            urldecode($this->normalizeArrayParams($params))
+        );
+    }
+
     private function normalizeArrayParams(array $params): string
     {
         $method = (new ReflectionClass(AbstractApi::class))->getMethod('normalizeArrayParams');
